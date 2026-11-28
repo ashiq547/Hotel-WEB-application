@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { LoginPasswordInput } from '../components/LoginPasswordInput';
 import { ArrowRight, LockKey, UserCheck } from '@phosphor-icons/react';
 
 export const LoginPage: React.FC = () => {
@@ -67,16 +68,14 @@ export const LoginPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block font-medium text-acc-700 dark:text-acc-300 mb-1">
+            <label htmlFor="staff-password" className="block font-medium text-acc-700 dark:text-acc-300 mb-1">
               Staff Password *
             </label>
-            <input
-              type="password"
+            <LoginPasswordInput
+              id="staff-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              className="w-full px-3 py-2 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded-xl text-acc-950 dark:text-acc-50 focus:outline-none focus:border-acc-900 font-mono"
-              placeholder="••••••••"
+              onChange={setPassword}
+              className="w-full pl-3 py-2 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded-xl text-acc-950 dark:text-acc-50 focus:outline-none focus:border-acc-900 font-mono"
             />
           </div>
 

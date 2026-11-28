@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { LoginPasswordInput } from '../components/LoginPasswordInput';
 import { 
   UserCheck, 
   ArrowRight, 
@@ -73,17 +74,15 @@ export const GuestLoginPage: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-medium mb-1 flex items-center gap-1">
+            <label htmlFor="guest-password" className="block text-xs font-medium mb-1 flex items-center gap-1">
               <LockKey size={14} className="text-brand-500" />
               <span>Password *</span>
             </label>
-            <input
-              type="password"
-              required
-              placeholder="••••••••"
+            <LoginPasswordInput
+              id="guest-password"
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded text-xs font-mono"
+              onChange={setPassword}
+              className="w-full pl-3 py-2 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded text-xs font-mono"
             />
           </div>
 
