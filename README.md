@@ -1,37 +1,35 @@
-# Hotel-Management-System
-HOTEL FRONTEND AND BACKEND PROJECT
-# Hotel.com - Full-Stack Hotel Management & Guest Reservation System (Bangladesh Edition)
+# Hotel.com
 
-[![Tech Stack](https://img.shields.io/badge/Stack-React%20%7C%20TypeScript%20%7C%20Python%20%7C%20FastAPI%20%7C%20MySQL-blue)](https://github.com/)
-[![License](https://img.shields.io/badge/License-MIT-orange)](#)
-[![CSE-303 Database Project](https://img.shields.io/badge/CSE--303-Relational%20Database%20Project-green)](#)
+Hotel.com is a hotel management and reservation application for hotel chains in Bangladesh. Guests can browse hotels, book rooms, and share reservations in booking groups. Admins manage hotel operations, user accounts, and security activity.
 
-A full-stack web application designed for hotel chains in Bangladesh. **Hotel.com** features a dual-interface architecture: an elegant consumer-facing **Guest Portal** for customers and a high-contrast **Staff Operations Control Panel** for hotel administrators, managers, and receptionists.
+**Live** [Hotel.com](https://hotel-web-application-one.vercel.app) | [Admin dashboard](https://hotel-web-application-one.vercel.app/users) | [API health](https://hotel-api-pearl.vercel.app/api/health)
 
 ---
 
 ## 🗺️ Website Pages Overview
 
-The application features **13 dedicated pages** categorized into Public Customer Pages, Dedicated Customer Portal Pages, and Staff Operations Control Panel Pages:
+The main routes are grouped by who can access them.
 
 ### 🌐 1. Public & Customer-Facing Pages
 
 | Page Path | Component | Description & Key Features |
 | :--- | :--- | :--- |
-| **`/`** | [`HomePage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/HomePage.tsx) | **Landing & Search Portal**: Hero banner with destination selector (Dhaka, Cox's Bazar, Sylhet, Chittagong, Rangamati, Sreemangal), check-in date picker, featured hotel carousel, customer reviews, and hotel amenity highlights. |
-| **`/register`** | [`RegisterPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/RegisterPage.tsx) | **Guest Self-Registration**: Customer signup form requiring Full Name, Username, Password (with live match validation), Phone Number, Email, Address, Nationality, and NID / Passport Number. Automatically logs in newly registered guests and routes to `/guest-dashboard`. |
-| **`/guest-login`** | [`GuestLoginPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/GuestLoginPage.tsx) | **Customer Sign-In**: Dedicated guest portal sign-in page supporting authentication via Email / Username / Phone Number and password. |
-| **`/login`** | [`LoginPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/LoginPage.tsx) | **Staff Portal Sign-In**: Operations login page for hotel staff using assigned staff username & password. |
-| **`/hotels`** | [`HotelsPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/HotelsPage.tsx) | **Hotel Branch Directory**: Explore hotel branches across Bangladesh with city filters, star rating badges, image cards, and direct room booking triggers (`GuestBookingModal` for guests; staff are taken to Room Inventory). Admins and Managers can add/edit branches; Admins can delete a branch (its rooms are removed with it) unless it still has assigned employees or reservation history. |
-| **`/rooms`** | [`RoomsPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/RoomsPage.tsx) | **Room Showcase & Inventory**: View available rooms with regular nightly rates, crossed-out discounted sale rates (BDT ৳), capacity badges, availability status indicators (`Available`, `Reserved`, `Occupied`, `Maintenance`), and admin room creation modal. |
+| **`/`** | [`HomePage.tsx`](client/src/pages/HomePage.tsx) | **Landing & Search Portal**: Hero banner with destination selector (Dhaka, Cox's Bazar, Sylhet, Chittagong, Rangamati, Sreemangal), check-in date picker, featured hotel carousel, customer reviews, and hotel amenity highlights. |
+| **`/register`** | [`RegisterPage.tsx`](client/src/pages/RegisterPage.tsx) | **Guest Self-Registration**: Customer signup form requiring Full Name, Username, Password (with live match validation), Phone Number, Email, Address, Nationality, and NID / Passport Number. Automatically logs in newly registered guests and routes to `/guest-dashboard`. |
+| **`/guest-login`** | [`GuestLoginPage.tsx`](client/src/pages/GuestLoginPage.tsx) | **Customer Sign-In**: Dedicated guest portal sign-in page supporting authentication via Email / Username / Phone Number and password. |
+| **`/login`** | [`LoginPage.tsx`](client/src/pages/LoginPage.tsx) | **Staff Portal Sign-In**: Operations login page for hotel staff using assigned staff username & password. |
+| **`/hotels`** | [`HotelsPage.tsx`](client/src/pages/HotelsPage.tsx) | **Hotel Branch Directory**: Explore hotel branches across Bangladesh with city filters, star rating badges, image cards, and direct room booking triggers (`GuestBookingModal` for guests; staff are taken to Room Inventory). Admins can add, edit, or delete a branch (its rooms are removed with it) unless it still has assigned employees or reservation history. |
+| **`/rooms`** | [`RoomsPage.tsx`](client/src/pages/RoomsPage.tsx) | **Room Showcase & Inventory**: View available rooms with regular nightly rates, crossed-out discounted sale rates (BDT ৳), capacity badges, availability status indicators (`Available`, `Reserved`, `Occupied`, `Maintenance`), and admin room creation modal. |
 
 ---
 
-### 👤 2. Dedicated Customer Portal Pages
+### 👤 2. Account and Guest Portal Pages
 
 | Page Path | Component | Description & Key Features |
 | :--- | :--- | :--- |
-| **`/guest-dashboard`** | [`GuestDashboardPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/GuestDashboardPage.tsx) | **My Guest Portal & Dashboard**: Dedicated customer control panel featuring a personalized welcome banner, 4 summary metric cards (Active Stays, Completed Stays, Total BDT Spent, Outstanding Bills), stay schedule manager, in-stay service request desk, and profile summary card. |
+| **`/guest-dashboard`** | [`GuestDashboardPage.tsx`](client/src/pages/GuestDashboardPage.tsx) | **My Guest Portal & Dashboard**: Dedicated customer control panel featuring a personalized welcome banner, 4 summary metric cards (Active Stays, Completed Stays, Total BDT Spent, Outstanding Bills), stay schedule manager, in-stay service request desk, and profile summary card. |
+| **`/booking-groups`** | [BookingGroupsPage.tsx](client/src/pages/BookingGroupsPage.tsx) | Create booking groups, share reservations, and manage group membership and assignments. |
+| **`/profile`** | [ProfilePage.tsx](client/src/pages/ProfilePage.tsx) | Update your profile, change your password, and review or revoke sessions. |
 
 ---
 
@@ -39,12 +37,13 @@ The application features **13 dedicated pages** categorized into Public Customer
 
 | Page Path | Component | Description & Key Features |
 | :--- | :--- | :--- |
-| **`/dashboard`** | [`DashboardPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/DashboardPage.tsx) | **Operations Control Dashboard**: Real-time staff analytics dashboard displaying Total Hotels, Available Rooms, Occupied Rooms, Active Reservations, Today's & Monthly Revenue (BDT ৳), Occupancy Rate %, revenue trend charts, and room type distribution charts. |
-| **`/services`** | [`ServicesPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/ServicesPage.tsx) | **Hotel Service Desk**: Catalog of hotel services (Express Laundry, Luxury Spa, Airport Transfer, Gourmet Room Service) with price management and a service assignment modal for ordering services to active guest stays. |
-| **`/billing`** | [`BillingPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/BillingPage.tsx) | **Billing & Invoices**: Master billing ledger displaying invoice numbers, room charges, service charges, taxes, discounts, final BDT totals, payment status (`Paid`, `Pending`, `Cancelled`), and printable invoice view. |
-| **`/employees`** | [`EmployeesPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/EmployeesPage.tsx) | **Employee HR Management**: Staff directory for managing hotel personnel with System Access Roles (`User`, `Admin`), username credentials, password setup, salary (BDT ৳), joining date, employment status (`Active`, `Inactive`, `On Leave`), and add/edit employee modals. |
-| **`/reports`** | [`ReportsPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/ReportsPage.tsx) | **System Analytics & Reports**: Tabbed report suite providing data insights on Highest-Spending Guests, Upcoming Check-Ins, Hotel Occupancy %, and Employee Salary Expenses. |
-| **`/settings`** | [`SettingsPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/SettingsPage.tsx) | **System Settings**: Configuration page for tax rates, default currency (BDT ৳), stay policies, notification preferences, and database connectivity health status. |
+| **`/dashboard`** | [`DashboardPage.tsx`](client/src/pages/DashboardPage.tsx) | **Operations Control Dashboard**: Real-time staff analytics dashboard displaying Total Hotels, Available Rooms, Occupied Rooms, Active Reservations, Today's & Monthly Revenue (BDT ৳), Occupancy Rate %, revenue trend charts, and room type distribution charts. |
+| **`/services`** | [`ServicesPage.tsx`](client/src/pages/ServicesPage.tsx) | **Hotel Service Desk**: Catalog of hotel services (Express Laundry, Luxury Spa, Airport Transfer, Gourmet Room Service) with price management and a service assignment modal for ordering services to active guest stays. |
+| **`/billing`** | [`BillingPage.tsx`](client/src/pages/BillingPage.tsx) | **Billing & Invoices**: Master billing ledger displaying invoice numbers, room charges, service charges, taxes, discounts, final BDT totals, payment status (`Paid`, `Pending`, `Cancelled`), and printable invoice view. |
+| **`/employees`** | [`EmployeesPage.tsx`](client/src/pages/EmployeesPage.tsx) | **Employee HR Management**: Staff directory for managing hotel personnel with System Access Roles (`User`, `Admin`), username credentials, password setup, salary (BDT ৳), joining date, employment status (`Active`, `Inactive`, `On Leave`), and add/edit employee modals. |
+| **`/reports`** | [`ReportsPage.tsx`](client/src/pages/ReportsPage.tsx) | **System Analytics & Reports**: Tabbed report suite providing data insights on Highest-Spending Guests, Upcoming Check-Ins, Hotel Occupancy %, and Employee Salary Expenses. |
+| **`/settings`** | [`SettingsPage.tsx`](client/src/pages/SettingsPage.tsx) | **System Settings**: Configuration page for tax rates, default currency (BDT ৳), stay policies, notification preferences, and database connectivity health status. |
+| **`/users`** | [UserManagementPage.tsx](client/src/pages/UserManagementPage.tsx) | Search accounts, manage roles and bans, revoke sessions, moderate reservations and groups, review audit and security activity, and export CSVs. |
 
 ---
 ### Core Schema Tables:
@@ -66,7 +65,7 @@ The application features **13 dedicated pages** categorized into Public Customer
 | Layer | Technology |
 | :--- | :--- |
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, Phosphor Icons, Axios |
-| **Backend** | Python 3.9+, FastAPI, Uvicorn, JWT Authentication, python-dotenv |
+| **Backend** | Python 3.10+, FastAPI, Uvicorn, JWT Authentication, python-dotenv |
 | **Database** | MySQL / MariaDB (via PyMySQL) |
 | **Tooling** | Concurrently, Vite HMR, TypeScript Compiler (`tsc`) |
 
@@ -89,27 +88,17 @@ server/.venv/bin/python -m pip install -r server/requirements.txt
 ```
 
 ### 3. Configure Environment Variables
-Create a `.env` file inside the `server/` directory:
-```env
-# Path: server/.env
-PORT=5001
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=root
-DB_PASSWORD=
-DB_NAME=Hotel_Management_System
-JWT_SECRET=replace_with_a_long_random_secret
-PEPPER=replace_with_a_different_long_random_secret
-PEPPER=replace_with_a_separate_random_secret
-```
+Copy [server/.env.example](server/.env.example) to `server/.env`. Set the MySQL connection details and use distinct, persistent random values for `JWT_SECRET` and `PEPPER`. Production requires at least 32 characters for each. Set `LEGACY_PEPPER` if the previous bcrypt hashes used a different pepper.
 
-### 4. Initialize an Empty Database & Seed Sample Data
-Ensure MySQL is running. Existing databases can be reused. Set persistent values for `JWT_SECRET` and `PEPPER`. Set `LEGACY_PEPPER` to the original pepper if it differs. Existing bcrypt credentials upgrade when the account signs in. Accounts with legacy plaintext credentials need a password reset before use. For a new, empty database, run:
+### 4. Initialize an Empty Database
+
+Start MySQL and set distinct `DEMO_ADMIN_PASSWORD` and `DEMO_GUEST_PASSWORD` values in `server/.env`. Passwords must be 8 to 128 characters and contain at least one letter and one number.
+
 ```bash
 npm run db:init
 ```
 
-Initialization refuses a nonempty database to preserve existing data. It does not reset your database.
+The initializer stops if the chosen database already has tables. Existing installations can start the app with their current database. The API creates its security and booking-group tables when needed.
 
 ### 5. Start Development Server
 ```bash
@@ -118,29 +107,38 @@ npm run dev
 
 Open **`http://localhost:3000`**. FastAPI runs on port 5001 with interactive API docs at **`http://localhost:5001/docs`**. The Vite `/api` proxy needs no changes.
 
-On Windows, create the environment with `py -m venv server/.venv`, then install using `server\.venv\Scripts\python -m pip install -r server/requirements.txt`. The npm scripts select the appropriate virtual environment automatically.
+On Windows, create the environment with `py -m venv server/.venv`, then install using `server\.venv\Scripts\python -m pip install -r server/requirements.txt`. The server launcher uses that virtual environment when present. If Windows does not provide the `python3` command, use `py server/run.py --reload` and run `npm run dev:client` in another terminal. Use `py server/run.py --init-db` to seed or `py server/run.py --test` to test.
 
 ---
 
-## 🔑 Default Credentials & User Creation
+## Demo accounts
 
-### 👤 Customer Guest Account
-- **Access Route**: `/guest-login`
-- **Username / Phone / Email**: `tanvir` or `+8801700112233`
-- **Password**: the value of `DEMO_GUEST_PASSWORD`
+These accounts are configured in the live demo. Use the credentials sheet for the environment you are demonstrating. Demo passwords are shared privately, and local credential files are ignored by Git.
 
-### 🛡️ Default Staff System Admin Account
-- **Access Route**: `/login`
-- **Admin Username**: `admin`
-- **Admin Password**: the value of `DEMO_ADMIN_PASSWORD`
+| Account ID | Username | Login role | Sign-in route |
+| --- | --- | --- | --- |
+| Employee 1 | `admin` | Admin | `/login` |
+| Employee 3 | `admin2` | Admin | `/login` |
+| Employee 2 | `receptionist` | User (Receptionist designation) | `/login` |
+| Guest 1 | `tanvir` | User | `/guest-login` |
+| Guest 2 | `nusrat` | User | `/guest-login` |
+| Guest 3 | `arif` | User | `/guest-login` |
 
-### 👥 Staff User Creation & Role Assignment
-- System administrators can create additional staff accounts via the **Employee Directory (`/employees`)**.
-- When creating a staff member, select a **System Access Role**:
-  - **`Admin`**: Full System Control & System Administration.
-  - **`Receptionist`**: Service Desk & Guest Billing.
-  - **`Manager`**: Business Intelligence Reports, Audits & Branch Operations.
-- Assign a **Username** and **Password** to allow the employee to log into the Staff Portal (`/login`).
+On a freshly seeded local database, sign in as `admin` with `DEMO_ADMIN_PASSWORD` or as `tanvir` with `DEMO_GUEST_PASSWORD`.
+
+Admins can create staff accounts under `/employees` and manage account roles under `/users`. The login roles are **User** and **Admin**. Employee designations and hotel membership labels are separate.
+
+### Shared booking demo
+
+Sign in through the guest portal and open [Booking groups](https://hotel-web-application-one.vercel.app/booking-groups). Select **Hotel 1 Demo Bookings**.
+
+| Username | Group permission | What to demonstrate |
+| --- | --- | --- |
+| `tanvir` | Owner | Manage members, rename or delete the group, and manage reservations |
+| `nusrat` | Creator | View and create shared reservations |
+| `arif` | Coordinator | View, create, edit, and assign shared reservations to group members |
+
+The Hotel 1 staff roster lists `receptionist` as **Member** and `admin2` as **Manager**. Reservation permissions for the demo come from the booking group.
 
 ---
 
@@ -170,4 +168,3 @@ Configure the backend's MySQL connection, `CORS_ORIGINS` (the exact frontend ori
 Sign in at `/login` for the admin account and `/guest-login` for the guest account. The `/users` admin area includes overview counts, account and content moderation, audit activity, security statistics, and CSV exports. Booking groups are at `/booking-groups`. Owners manage membership. Viewers can read shared reservations, creators can also book rooms, editors can also update reservations, and coordinators can also assign reservations to members. Deleting a group removes shared access and leaves the reservations with the guests who booked them.
 
 On a legacy database, existing admins retain Admin access and the other login roles become User. Employee designations remain separate from login roles. Existing sessions must sign in again after deployment.
-# test-p
