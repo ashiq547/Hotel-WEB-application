@@ -1,272 +1,894 @@
 Independent University, Bangladesh  
-CSE309 Web Application & Internet  
+CSE309 Web Application & Internet
 
 # Final Project Submission Report
 
 **Submitted by:**  
-Name: Write your full name here  
-Student ID: Write your IUB ID here  
-Section: Write your section here  
-Team Number: Write the team number assigned by the instructor here  
+Name: Ashiqur Rahman Sajid  
+Student ID: 2222122  
+Section: 5  
+Team Number: Alone work
 
-Project Title: Write your project title here  
-Vercel URL: Paste your Vercel deployment link here  
-GitHub Repository: Paste your GitHub repository link here  
+Project Title: Hotel Management and Guest Reservation System  
+Vercel URL: https://hotel-web-application-one.vercel.app/  
+GitHub Repository: https://github.com/ashiq547/Hotel-WEB-application
 
 **Submitted To:**  
 Sayef Reyadh  
 Adjunct Lecturer  
 Department of Computer Science & Engineering  
-Independent University, Bangladesh  
+Independent University, Bangladesh
 
 Semester: Autumn 2026  
-Date of Submission: Write the submission date here
-
-## How to use this report
-This document shows the sections your final report must have and what each section must contain. Keep the headings and numbering. Replace the grey guidance text with your own content. Blue italic lines show where a diagram, table or screenshot goes: replace them with the real figure and a caption that says what it proves. Write about your finished project, not about plans.
-
-- Write in your own words. Every statement must match your running application.
-- Number every diagram, table and screenshot (Figure 1, Table 1, S1) and refer to them in the text.
-- Use the same requirement IDs (FR-AUTH-01 and so on) in the requirements, the tests and the screenshots.
-- Never show real passwords, secret keys or full tokens in screenshots or text (blur or mask them).
-- Do not write test account user IDs and passwords in this file. GitHub flags passwords in a repository. Put them only in the PDF report (Appendix).
-- Submit the report twice: FINAL_REPORT.md in the repository and a PDF with the screenshots.
+Date of Submission: 28 November 2026
 
 ## Table of Contents
-Insert an automatic table of contents (Insert, Table of contents). Add a List of Figures and Screenshots with the number, caption and page of each.
+- [1. Executive Summary](#1-executive-summary)
+- [Part A. Product Requirements (PRD)](#part-a-product-requirements-prd)
+- [Part B. Software Requirements (SRS)](#part-b-software-requirements-srs)
+- [Part C. Technical Design (TDD)](#part-c-technical-design-tdd)
+- [Part D. Evidence](#part-d-evidence-screenshots-of-the-running-application)
+- [Part E. Project Management and Conclusion](#part-e-project-management-and-conclusion)
+- [Appendix](#appendix-test-accounts-and-video-demo)
 
-*[Table of contents]*
-*[List of figures and screenshots]*
+**List of figures and screenshots:** Figures 1–7 (architecture, use cases, ER, JWT sequence, authorisation, admin pages, deployment); screenshots S01–S05, S10, S11, S13, S15, S17.
 
 ## 1. Executive Summary
-Length: one page. A reader who reads only this page must understand the project.
 
 ### 1.1 Project overview
-Project name, one paragraph on what the system does and for whom, and the stack in one line (React with TypeScript, FastAPI, database, Vercel).
+The Hotel Management and Guest Reservation System (**Hotel.com**) lets visitors browse hotels and rooms in Bangladesh, lets guests register, reserve and share bookings in groups, and lets administrators manage hotels, rooms, staff, services, bills and accounts.
+
+**Stack:** React with TypeScript (Vite), Python FastAPI, MySQL, Vercel.
 
 ### 1.2 What was built since the mid assessment
-One sentence for each major addition, named as it appears in the app:
-
-- JWT authentication with refresh and logout
-- Role based access control (roles, ownership, group permissions)
-- Admin dashboard (users, content, activity log, security view, exports)
-- Audit logging, brute-force protection, deployment on Vercel
+- JWT authentication with refresh-token rotation, logout and session revocation.
+- Role based access control with ownership rules, hotel membership and booking group permissions.
+- Administration dashboard with accounts, reservations, booking groups, activity, security and CSV export.
+- Audit logging, brute-force protection and deployment on Vercel.
 
 ### 1.3 Live links
-A table with: GitHub repository, Vercel frontend, API, API docs and video demo. Do not put the test account user IDs and passwords here: write them in the PDF report (Appendix), because GitHub flags passwords committed to a repository.
+*Table 1: links*
 
-*[Table 1: links]*
+| Item | Link |
+|---|---|
+| GitHub repository | https://github.com/ashiq547/Hotel-WEB-application |
+| Vercel frontend | https://hotel-web-application-one.vercel.app/ |
+| API | https://hotel-api-pearl.vercel.app/ |
+| API docs | https://hotel-api-pearl.vercel.app/docs |
+| Video demo | https://youtu.be/FT0PDIx4z1U |
 
 ## Part A. Product Requirements (PRD)
-Length: two to three pages. This part says what the product is for, not how it is built.
 
 ### A1. Problem Statement
-One or two paragraphs: who has the problem, how they cope today, and why it matters. Do not describe your solution here.
+Travellers need to compare hotels, rooms and prices before booking, and hotels need accurate room, reservation and billing records. Where this is handled by phone calls and manual records, information goes out of date, rooms are hard to compare and guest data is easy to lose or expose.
 
 ### A2. Users and Roles
-A table with one row per role: Visitor, User, Group member or owner (if you have groups), Admin.
-Columns: role, who they are, main tasks, what they must never be able to do.
+*Table 2: users and roles*
 
-*[Table 2: users and roles]*
+| Role | Who | Main tasks | Must never |
+|---|---|---|---|
+| Visitor | Not signed in | Browse hotels and rooms, register | Read guest data |
+| User | Guest (or staff without admin rights) | Guests reserve rooms and view own bills | Read another user's records |
+| Group owner / member | Guest in a booking group | Share and manage reservations | Exceed the granted permission |
+| Admin | System administrator | Manage hotels, staff and accounts | Ban an admin or change own role |
 
 ### A3. Goals and Success Measures
-Four to six goals. Each has a measurable, testable measure (a number, a time limit or a yes or no check). Include at least two security goals, for example: no user can read another user's data, sessions are short-lived and revocable.
+*Table 3: goals*
 
-*[Table 3: goal and measure]*
+| Goal | Measure (yes/no) |
+|---|---|
+| Browse hotels | Visitor sees hotels with location, rating and price |
+| Reserve rooms | Reservation is created and the room is reserved |
+| Security: data isolation | A user cannot read another user's reservation |
+| Security: short, revocable sessions | Access token lives at most 15 minutes; revoked sessions get 401 |
+| Security: brute force | Account is limited after 5 failed logins in 15 minutes |
 
 ### A4. Scope and Non-Goals
-Three lists: in scope (authentication, RBAC, groups, admin dashboard, audit log, deployment and your domain features), out of scope (what you decided not to build and why), and assumptions and constraints (browser support, hosting limits, time).
+**In scope:** authentication, RBAC, booking groups, admin dashboard, audit log, deployment, hotels, rooms, reservations, services and billing.  
+**Out of scope:** online payment gateway and native mobile apps, to keep the project manageable.  
+**Assumptions and constraints:** modern browser, Vercel serverless hosting, one developer, course deadline.
 
 ### A5. User Stories
-At least ten stories in the form: As a (role) I want (action) so that (benefit). Give each an ID (US-01). Cover every role: at least two for authentication, three for RBAC or groups, three for the admin.
+*Table 4: user stories*
 
-*[Table 4: user stories]*
+| ID | Story |
+|---|---|
+| US-01 | As a visitor, I want to register so that I can book a room. |
+| US-02 | As a user, I want to sign in and stay signed in so that I do not retype my password often. |
+| US-03 | As a user, I want to revoke my sessions so that a lost device loses access. |
+| US-04 | As a guest, I want to see only my reservations so that my data stays private. |
+| US-05 | As a group owner, I want to give members a permission level so that they can only do what I allow. |
+| US-06 | As a group coordinator, I want to assign a shared reservation so that everyone knows who it is for. |
+| US-07 | As a hotel manager, I want to manage my hotel so that its details stay accurate. |
+| US-08 | As a admin, I want to ban a user with a reason so that abuse can be stopped. |
+| US-09 | As a admin, I want to read the activity log so that I can see what happened. |
+| US-10 | As a admin, I want to export records as CSV so that I can report them. |
+| US-11 | As a admin, I want to see failed logins so that I can spot attacks. |
 
 ## Part B. Software Requirements (SRS)
-Length: four to six pages. This part says exactly what the system shall do. Every requirement is numbered and testable.
 
 ### B1. Introduction
-Purpose of the document, intended readers, a short definitions table (JWT, access token, refresh token, RBAC, role, permission, audit log) and the references you used (for example RFC 7519, OWASP ASVS, FastAPI documentation).
+This part states what the system shall do, for the instructor and developers.
+
+| Term | Meaning |
+|---|---|
+| JWT | Signed JSON Web Token |
+| Access token | Short-lived token sent with requests |
+| Refresh token | Random value in an httpOnly cookie used to get a new access token |
+| RBAC / role / permission | Access control by role; role name; allowed action |
+| Audit log | Table of security-relevant events |
+
+References: RFC 7519, OWASP ASVS, FastAPI documentation.
 
 ### B2. Functional Requirements
-Tables grouped by area, each requirement written as one sentence beginning 'The system shall' and having a unique ID. Cover at least:
+*Table 5: FR-AUTH*
 
-- FR-AUTH: signup, login, password hashing and pepper, access token claims and lifetime, refresh and rotation, logout, session list and revoke, lockout, profile update, password change
-- FR-RBAC: roles, server-side checks, ownership rules, group permissions (create, update, assign), owner-only actions, admin self-protection, banned user rejected on the next request
-- FR-ADM: statistics, user list with search and filters, user detail, ban and unban, role change, session revoke, bulk actions, content moderation, activity log with filters, security view, CSV exports
-- FR-DOMAIN: the features of your own resource
+| ID | Requirement |
+|---|---|
+| FR-AUTH-01 | The system shall let a visitor register a guest account. |
+| FR-AUTH-02 | The system shall provide separate guest and staff login. |
+| FR-AUTH-03 | The system shall hash passwords with an HMAC pepper and bcrypt. |
+| FR-AUTH-04 | The system shall issue HS256 access tokens that expire within 15 minutes. |
+| FR-AUTH-05 | The system shall rotate the refresh token on each refresh. |
+| FR-AUTH-06 | The system shall support logout, session listing and session revocation. |
+| FR-AUTH-07 | The system shall limit login after 5 failures per account or 20 per IP in 15 minutes. |
+| FR-AUTH-08 | The system shall support profile update and password change. |
 
-*[Table 5 to Table 8: functional requirements by area]*
+*Table 6: FR-RBAC*
+
+| ID | Requirement |
+|---|---|
+| FR-RBAC-01 | The system shall check roles and permissions on the server. |
+| FR-RBAC-02 | The system shall restrict users to their own records. |
+| FR-RBAC-03 | The system shall enforce viewer, creator, editor and coordinator group permissions. |
+| FR-RBAC-04 | The system shall reserve group rename, delete and membership changes for the owner. |
+| FR-RBAC-05 | The system shall stop an admin banning an admin or changing their own role. |
+| FR-RBAC-06 | The system shall reject a banned user on the next request. |
+
+*Table 7: FR-ADM*
+
+| ID | Requirement |
+|---|---|
+| FR-ADM-01 | The system shall list accounts with search and filters. |
+| FR-ADM-02 | The system shall let an admin ban and unban accounts, individually or in bulk. |
+| FR-ADM-03 | The system shall provide activity log, security view and CSV export. |
+| FR-ADM-04 | The system shall show overview statistics. |
+| FR-ADM-05 | The system shall show account detail and revoke its sessions. |
+| FR-ADM-06 | The system shall let an admin remove reservations and booking groups. |
+
+*Table 8: FR-DOM*
+
+| ID | Requirement |
+|---|---|
+| FR-DOM-01 | The system shall list hotels with location, rating and price. |
+| FR-DOM-02 | The system shall list rooms with filters. |
+| FR-DOM-03 | The system shall manage reservations, services and bills. |
 
 ### B3. Non-Functional Requirements
-Measurable requirements in a table: security (secrets in environment variables, generic login errors), performance (pagination limits, response time target), usability (responsive, loading and error states), reliability (data persists after a restart) and maintainability (one RBAC module, automated tests).
+*Table 9*
 
-*[Table 9: non-functional requirements]*
+| Area | Requirement |
+|---|---|
+| Security | Secrets in environment variables; generic login error "Invalid credentials" |
+| Performance | Admin lists return 25 rows per page |
+| Usability | Responsive layout with loading and error states |
+| Reliability | Data persists in MySQL across restarts |
+| Maintainability | One security module and pytest API tests |
 
 ### B4. Roles and Permission Matrix
-This must match your implementation exactly. Give three tables:
+*Table 10: endpoint groups by role*
 
-- Endpoint groups against roles (Visitor, User, Group member, Group owner, Admin) with yes, no or own
-- Group permissions: what create, update and assign each allow, and what only the owner can do
-- Admin rules: what an admin cannot do (change own role, ban another admin) and what extra rights a system admin has inside a group (none, if so)
+| Endpoint group | Visitor | User | Group member | Group owner | Admin |
+|---|---|---|---|---|---|
+| Hotels and rooms (read) | yes | yes | yes | yes | yes |
+| Hotels and rooms (write) | no | no | no | no | yes |
+| Reservations | no | own | own | own | yes |
+| Booking groups | no | own | by permission | own | no |
+| Reports, users, admin | no | no | no | no | yes |
 
-*[Table 10: endpoint groups by roles]*
-*[Table 11: group permissions]*
-*[Table 12: admin rules]*
+*Table 11: group permissions*
+
+| Permission | Allows |
+|---|---|
+| viewer | read |
+| creator | read, create |
+| editor | read, create, update |
+| coordinator | read, create, update, assign |
+| owner only | rename, delete, add or remove members |
+
+*Table 12: admin rules*
+
+| Rule | Behaviour |
+|---|---|
+| Change own role | Refused |
+| Ban another admin | Refused |
+| Booking groups | Admin gets no group membership rights; can delete groups through moderation |
+
+Hotel membership roles are Manager and Member. Receptionist is a staff designation; its account role is User.
 
 ### B5. Use Cases
-At least six use cases: log in and refresh, create a record, change a member's permissions, a denied action, ban a user, read the audit log. For each: actor, preconditions, main flow as numbered steps, alternative and error flows (with status codes), postconditions.
+*Figure 2: use case diagram*
 
-*[Diagram: use case diagram with the actors and the use cases]*
-*[Table 13: use case descriptions]*
+```mermaid
+flowchart LR
+  U([User]) --> A(Log in and refresh)
+  U --> B(Create reservation)
+  O([Group owner]) --> C(Change member permission)
+  U --> D(Denied action)
+  AD([Admin]) --> E(Ban user)
+  AD --> F(Read activity log)
+```
+
+*Table 13: use cases*
+
+| Use case / actor | Precondition | Main flow | Errors | Postcondition |
+|---|---|---|---|---|
+| Log in and refresh / User | Account exists | 1. Submit credentials 2. Receive token and cookie 3. Refresh when expired | 401, 403, 429 | Session active |
+| Create reservation / Guest | Signed in | 1. Choose room 2. Choose dates 3. Submit | 400, 401 | Reservation stored |
+| Change member permission / Owner | Group exists | 1. Open group 2. Select guest 3. Save permission | 400, 403, 404 | Permission updated |
+| Denied action / User | Signed in | 1. Call admin endpoint 2. Server checks permission | 403 | Nothing changes |
+| Ban user / Admin | Target is not an admin | 1. Select account 2. Give reason 3. Ban | 403, 404 | Account banned |
+| Read activity log / Admin | Signed in | 1. Open Activity 2. Filter | 401, 403 | No change |
 
 ### B6. Acceptance Criteria
-Given, When, Then for every critical requirement. Cover at least: token expiry returns 401, a tampered token is rejected, a user cannot read another user's record, a member without a permission gets 403, a banned user is rejected on the next request, an admin cannot ban another admin.
+*Table 14*
 
-*[Table 14: acceptance criteria]*
+| Given | When | Then |
+|---|---|---|
+| An expired token | a protected request is made | 401 |
+| A tampered token | it is sent | 401 |
+| Guest A | requests Guest B's reservation | 404, no data returned |
+| A viewer in a group | tries to rename it | 403 |
+| A banned user | makes the next request | 403 |
+| An admin | tries to ban an admin | refused |
 
 ### B7. Traceability Matrix
-One table linking each requirement to the endpoint or screen that implements it, the automated test that checks it and the screenshot that shows it. Every requirement must appear.
+*Table 15*
 
-*[Table 15: requirement, endpoint or screen, test, screenshot]*
+| Requirement | Endpoint or module | Test | Screenshot |
+|---|---|---|---|
+| FR-AUTH-01 | POST /api/guests | — | S04 |
+| FR-AUTH-02 | /api/auth/login, /guest-login | test_login_and_cookie | S05 |
+| FR-AUTH-03 | security.py | test_bcrypt_legacy_and_unicode_compatibility | — |
+| FR-AUTH-04 | security.py token() | test_invalid_tokens | — |
+| FR-AUTH-05 | /api/auth/refresh | test_refresh_rotation | — |
+| FR-AUTH-06 | /api/auth/logout, /sessions | test_revoked_session_rejects_access_token | — |
+| FR-AUTH-07 | audit.py rate_limited() | — | — |
+| FR-AUTH-08 | /update-profile, /change-password | test_profile_cannot_target_another_account | — |
+| FR-RBAC-01 | security.py permit() | test_permissions_deny_admin_actions | — |
+| FR-RBAC-02 | /api/reservations | test_guest_cannot_access_other_reservation | — |
+| FR-RBAC-03 | groups.py group_guard() | test_booking_group_members_cannot_rename | — |
+| FR-RBAC-04 | groups.py | test_booking_group_members_cannot_rename | — |
+| FR-RBAC-05 | /api/users | test_admin_cannot_ban_an_admin, test_admin_cannot_change_own_role | — |
+| FR-RBAC-06 | security.py current_user() | test_token_ban_and_role_are_authoritative | S13 |
+| FR-ADM-01 | /api/admin/list/users | — | S11 |
+| FR-ADM-02 | /api/admin/accounts/bulk/{action} | — | S13, S15 |
+| FR-ADM-03 | /api/admin/list, /security, /export | test_guest_cannot_export_or_moderate | S15, S17 |
+| FR-ADM-04 | /api/admin/overview, /api/reports/dashboard | — | S10, S11 |
+| FR-ADM-05 | /api/admin/accounts/{kind}/{id} | — | — |
+| FR-ADM-06 | /api/admin/moderate/{collection} | test_guest_cannot_export_or_moderate | — |
+| FR-DOM-01 | GET /api/hotels | test_public_lists | S01, S02 |
+| FR-DOM-02 | GET /api/rooms | test_public_lists | S03 |
+| FR-DOM-03 | /api/reservations, /services, /bills | test_reservation_booking_reserves_room, test_bill_generation_computes_total_and_checkout | — |
 
 ## Part C. Technical Design (TDD)
-Length: six to nine pages. This part says how the system is built. A reader must be able to rebuild it from this part.
 
 ### C1. Technology Stack
-A table: component, technology, version, reason for choosing it (frontend, UI library, backend, database, ORM, password hashing, JWT library, testing, hosting).
+*Table 16*
 
-*[Table 16: technology stack]*
+| Component | Technology | Version | Reason |
+|---|---|---|---|
+| Frontend | React, TypeScript, Vite | ^18.2, ^5.9, ^8.2 | Typed components, fast builds |
+| UI | Tailwind CSS, Phosphor Icons, Recharts | ^3.4, ^2.1, ^2.12 | Styling, icons, charts |
+| HTTP client | Axios | ^1.6 | Interceptors for tokens |
+| Backend | FastAPI, Uvicorn | >=0.121, >=0.30 | Validation and API docs |
+| Database | MySQL / MariaDB | — | Relational data |
+| Data access (no ORM) | PyMySQL | >=1.1 | Parameterised SQL |
+| Password hashing | bcrypt | >=4.2 | Slow salted hash |
+| JWT | PyJWT | >=2.9 | Signing and verification |
+| Testing | pytest, httpx | >=8, >=0.27 | API tests |
+| Hosting | Vercel | — | Frontend and API deployment |
 
 ### C2. System Architecture
-A diagram of the browser, the Vercel frontend, the Vercel API, the database and the audit log, with arrows for the requests, the access token header and the refresh cookie. Then two sentences for every arrow.
+*Figure 1*
 
-*[Diagram: system architecture]*
+```mermaid
+flowchart LR
+  B[Browser] -->|loads app| F[Vercel frontend]
+  B -->|/api requests with Bearer token and refresh cookie| F
+  F -->|rewrite /api| A[Vercel FastAPI]
+  A -->|SQL| D[(MySQL)]
+  A -->|events| L[(Audit_Event table)]
+```
+
+- **Browser to frontend (load):** Vercel serves the built React files. Unknown paths return `index.html`.
+- **Browser to frontend (/api):** The access token travels in the Authorization header. The refresh cookie is sent only to `/api/auth`.
+- **Frontend to API:** A rewrite forwards `/api` requests to the API project. The browser therefore uses one origin.
+- **API to database:** The API runs parameterised SQL through PyMySQL. Roles, bans and sessions are read from the database.
+- **API to audit log:** Security events are inserted into `Audit_Event`. The admin screens and rate limiter read them.
 
 ### C3. Backend and Frontend Structure
-The folder tree of both projects (two levels), and a short explanation of where each thing lives: routes, services, repositories, models, the authentication code, the RBAC module and the admin code on the backend; pages, components, the API client, the authentication context and the route guards on the frontend.
-
-*[Folder tree of the backend]*
-*[Folder tree of the frontend]*
+```
+server/                      client/
+├── app.py                   ├── src/
+├── auth_api.py              │   ├── components/
+├── api.py                   │   ├── context/
+├── admin_api.py             │   ├── pages/
+├── groups.py                │   ├── services/
+├── security.py              │   ├── types/
+├── audit.py                 │   ├── utils/
+├── db.py                    │   └── App.tsx
+├── schema.py                ├── package.json
+├── permissions.json         └── vite.config.ts
+├── scripts/
+└── tests/
+```
+Routes are in `*_api.py`, `api.py` and `groups.py`; authentication and RBAC are in `security.py`; SQL is in the route modules and `queries.json`. On the frontend, pages are in `pages/`, the API client in `services/api.ts`, the authentication context in `context/AuthContext.tsx` and route guards in `App.tsx`.
 
 ### C4. Data Model
-An ER diagram with every table. For each table, a short table of columns, types, keys, constraints and indexes. Explain how roles, bans, sessions or refresh tokens, group membership with permissions, and the activity log are stored.
+*Figure 3: ER diagram*
 
-*[Diagram: ER diagram]*
-*[Table 17 and onward: tables and columns]*
+```mermaid
+erDiagram
+  Hotel ||--o{ Room : has
+  Hotel ||--o{ Employee : employs
+  Hotel ||--o{ Hotel_Member : has
+  Employee ||--o{ Hotel_Member : joins
+  Guest ||--o{ Reservation : makes
+  Room ||--o{ Reservation : booked_in
+  Reservation ||--o| Bill : billed_by
+  Guest ||--o{ Service_Record : receives
+  Service ||--o{ Service_Record : type_of
+  Bill |o--o{ Service_Record : includes
+  Guest ||--o{ Booking_Group : owns
+  Booking_Group ||--o{ Booking_Member : has
+  Guest ||--o{ Booking_Member : joins
+  Booking_Group ||--o{ Shared_Reservation : shares
+  Reservation ||--o| Shared_Reservation : shared_as
+  Guest |o--o{ Shared_Reservation : assigned
+  User_Account
+  Refresh_Token
+  Audit_Event
+```
+`User_Account`, `Refresh_Token` and `Audit_Event` refer to a guest or employee by type and ID, without a foreign key.
+
+*Table 17: Hotel*
+
+| Column | Type and constraints |
+|---|---|
+| Hotel_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Hotel_Name | VARCHAR(100) NOT NULL |
+| Address | VARCHAR(255) |
+| City | VARCHAR(100) |
+| Contact_Number | VARCHAR(20) |
+| Star_Rating | TINYINT CHECK (Star_Rating BETWEEN 1 AND 5) |
+
+*Table 18: Guest*
+
+| Column | Type and constraints |
+|---|---|
+| Guest_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Full_Name | VARCHAR(100) NOT NULL |
+| Phone_Number | VARCHAR(20) NOT NULL |
+| Email | VARCHAR(100) |
+| Address | VARCHAR(255) |
+| Nationality | VARCHAR(50) |
+| Identification_Number | VARCHAR(50) NOT NULL UNIQUE |
+
+*Table 19: Employee*
+
+| Column | Type and constraints |
+|---|---|
+| Employee_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Hotel_ID | INT NOT NULL |
+| Full_Name | VARCHAR(100) NOT NULL |
+| Role | VARCHAR(50) DEFAULT 'Receptionist' |
+| Designation | VARCHAR(50) |
+| Salary | DECIMAL(10,2) |
+| Joining_Date | DATE |
+| Employment_Status | VARCHAR(20) DEFAULT 'Active' CHECK (Employment_Status IN ('Active', 'Inactive', 'On Leave')) |
+| Phone_Number | VARCHAR(20) UNIQUE |
+| Email | VARCHAR(100) UNIQUE |
+| Username | VARCHAR(100) UNIQUE |
+| Password | VARCHAR(255) |
+| (constraint/index) | CONSTRAINT fk_employee_hotel FOREIGN KEY (Hotel_ID) REFERENCES Hotel(Hotel_ID) |
+
+*Table 20: Room*
+
+| Column | Type and constraints |
+|---|---|
+| Room_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Hotel_ID | INT NOT NULL |
+| Room_Number | VARCHAR(20) NOT NULL |
+| Room_Type | VARCHAR(30) NOT NULL CHECK (Room_Type IN ('Single', 'Double', 'Suite', 'Deluxe')) |
+| Floor_Number | INT |
+| Capacity | INT CHECK (Capacity > 0) |
+| Nightly_Rate | DECIMAL(10,2) CHECK (Nightly_Rate >= 0) |
+| Availability_Status | VARCHAR(20) DEFAULT 'Available' CHECK (Availability_Status IN ('Available', 'Reserved', 'Occupied', 'Maintenance')) |
+| (constraint/index) | UNIQUE (Hotel_ID, Room_Number) |
+| (constraint/index) | CONSTRAINT fk_room_hotel FOREIGN KEY (Hotel_ID) REFERENCES Hotel(Hotel_ID) |
+
+*Table 21: Reservation*
+
+| Column | Type and constraints |
+|---|---|
+| Reservation_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Guest_ID | INT NOT NULL |
+| Room_ID | INT NOT NULL |
+| Booking_Date | DATE NOT NULL |
+| Check_In_Date | DATE NOT NULL |
+| Check_Out_Date | DATE NOT NULL |
+| Reservation_Status | VARCHAR(20) DEFAULT 'Pending' CHECK (Reservation_Status IN ('Pending', 'Confirmed', 'Checked In', 'Checked Out', 'Cancelled')) |
+| Number_of_Guests | INT NOT NULL CHECK (Number_of_Guests > 0) |
+| (constraint/index) | CHECK (Check_Out_Date > Check_In_Date) |
+| (constraint/index) | CONSTRAINT fk_reservation_guest FOREIGN KEY (Guest_ID) REFERENCES Guest(Guest_ID) |
+| (constraint/index) | CONSTRAINT fk_reservation_room FOREIGN KEY (Room_ID) REFERENCES Room(Room_ID) |
+
+*Table 22: Service*
+
+| Column | Type and constraints |
+|---|---|
+| Service_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Service_Type | VARCHAR(50) NOT NULL UNIQUE |
+
+*Table 23: Bill*
+
+| Column | Type and constraints |
+|---|---|
+| Bill_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Reservation_ID | INT NOT NULL UNIQUE |
+| Total_Amount | DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (Total_Amount >= 0) |
+| Taxes | DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (Taxes >= 0) |
+| Discounts | DECIMAL(10,2) NOT NULL DEFAULT 0 CHECK (Discounts >= 0) |
+| Payment_Method | VARCHAR(30) CHECK (Payment_Method IS NULL OR Payment_Method IN ('Cash', 'Card', 'Mobile Banking', 'Bank Transfer')) |
+| Payment_Status | VARCHAR(20) DEFAULT 'Pending' CHECK (Payment_Status IN ('Pending', 'Paid', 'Cancelled')) |
+| (constraint/index) | CONSTRAINT fk_bill_reservation FOREIGN KEY (Reservation_ID) REFERENCES Reservation(Reservation_ID) |
+
+*Table 24: Service_Record*
+
+| Column | Type and constraints |
+|---|---|
+| Service_Record_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Guest_ID | INT NOT NULL |
+| Service_ID | INT NOT NULL |
+| Bill_ID | INT |
+| Service_Date | DATE NOT NULL |
+| Quantity | INT NOT NULL DEFAULT 1 CHECK (Quantity > 0) |
+| Charge | DECIMAL(10,2) NOT NULL CHECK (Charge >= 0) |
+| (constraint/index) | CONSTRAINT fk_service_record_guest FOREIGN KEY (Guest_ID) REFERENCES Guest(Guest_ID) |
+| (constraint/index) | CONSTRAINT fk_service_record_service FOREIGN KEY (Service_ID) REFERENCES Service(Service_ID) |
+| (constraint/index) | CONSTRAINT fk_service_record_bill FOREIGN KEY (Bill_ID) REFERENCES Bill(Bill_ID) |
+
+*Table 25: User_Account*
+
+| Column | Type and constraints |
+|---|---|
+| User_Account_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| User_Type | VARCHAR(20) NOT NULL |
+| User_Ref_ID | INT NOT NULL |
+| Role | VARCHAR(30) NOT NULL DEFAULT 'User' |
+| Banned | TINYINT(1) NOT NULL DEFAULT 0 |
+| Banned_At | DATETIME NULL |
+| Ban_Reason | VARCHAR(255) NULL |
+| Banned_By | INT NULL |
+| Created_At | TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP |
+| (constraint/index) | UNIQUE KEY uniq_account (User_Type, User_Ref_ID) |
+
+*Table 26: Refresh_Token*
+
+| Column | Type and constraints |
+|---|---|
+| Token_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| User_Type | VARCHAR(20) NOT NULL |
+| User_ID | INT NOT NULL |
+| Token_Hash | CHAR(64) NOT NULL UNIQUE |
+| User_Agent | VARCHAR(255) |
+| IP_Address | VARCHAR(64) |
+| Created_At | TIMESTAMP DEFAULT CURRENT_TIMESTAMP |
+| Last_Used_At | TIMESTAMP DEFAULT CURRENT_TIMESTAMP |
+| Expires_At | DATETIME NOT NULL |
+| Revoked_At | DATETIME NULL |
+| Replaced_By | CHAR(64) NULL |
+| (constraint/index) | INDEX idx_user (User_Type, User_ID) |
+| (constraint/index) | INDEX idx_hash (Token_Hash) |
+
+*Table 27: Hotel_Member*
+
+| Column | Type and constraints |
+|---|---|
+| Member_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Hotel_ID | INT NOT NULL |
+| Employee_ID | INT NOT NULL |
+| Member_Role | VARCHAR(30) NOT NULL DEFAULT 'Member' |
+| Added_By | INT NULL |
+| Added_At | TIMESTAMP DEFAULT CURRENT_TIMESTAMP |
+| (constraint/index) | UNIQUE KEY uniq_member (Hotel_ID, Employee_ID) |
+
+*Table 28: Audit_Event*
+
+| Column | Type and constraints |
+|---|---|
+| Event_ID | BIGINT AUTO_INCREMENT PRIMARY KEY |
+| Event | VARCHAR(40) NOT NULL |
+| Actor_Type | VARCHAR(20) |
+| Actor_ID | INT |
+| Subject | VARCHAR(255) |
+| IP_Address | VARCHAR(64) |
+| Browser | VARCHAR(255) |
+| Created_At | TIMESTAMP DEFAULT CURRENT_TIMESTAMP |
+| (constraint/index) | INDEX event_ip (Event, IP_Address, Created_At) |
+| (constraint/index) | INDEX event_subject (Event, Subject, Created_At) |
+| (constraint/index) | INDEX actor (Actor_Type, Actor_ID, Created_At) |
+
+*Table 29: Booking_Group*
+
+| Column | Type and constraints |
+|---|---|
+| Group_ID | INT AUTO_INCREMENT PRIMARY KEY |
+| Name | VARCHAR(100) NOT NULL |
+| Owner_ID | INT NOT NULL |
+| Created_At | TIMESTAMP DEFAULT CURRENT_TIMESTAMP |
+| (constraint/index) | FOREIGN KEY (Owner_ID) REFERENCES Guest(Guest_ID) ON DELETE CASCADE |
+
+*Table 30: Booking_Member*
+
+| Column | Type and constraints |
+|---|---|
+| Group_ID | INT NOT NULL |
+| Guest_ID | INT NOT NULL |
+| Permission | VARCHAR(20) NOT NULL |
+| (constraint/index) | PRIMARY KEY (Group_ID, Guest_ID) |
+| (constraint/index) | FOREIGN KEY (Group_ID) REFERENCES Booking_Group(Group_ID) ON DELETE CASCADE |
+| (constraint/index) | FOREIGN KEY (Guest_ID) REFERENCES Guest(Guest_ID) ON DELETE CASCADE |
+
+*Table 31: Shared_Reservation*
+
+| Column | Type and constraints |
+|---|---|
+| Reservation_ID | INT PRIMARY KEY |
+| Group_ID | INT NOT NULL |
+| Assignee_ID | INT NULL |
+| (constraint/index) | FOREIGN KEY (Reservation_ID) REFERENCES Reservation(Reservation_ID) ON DELETE CASCADE |
+| (constraint/index) | FOREIGN KEY (Group_ID) REFERENCES Booking_Group(Group_ID) ON DELETE CASCADE |
+| (constraint/index) | FOREIGN KEY (Assignee_ID) REFERENCES Guest(Guest_ID) ON DELETE SET NULL |
+
+Newer account columns also include `Username` and `Password` for guests. Roles and bans are in `User_Account`, sessions in `Refresh_Token` (token hashes only), hotel membership in `Hotel_Member`, group permissions in `Booking_Member`, and activity in `Audit_Event`.
 
 ### C5. API Design
-A table of every endpoint: method and path, authentication needed, required role or permission, request body, success status and error statuses. State the error response format and the API version prefix.
+Paths start with `/api` (no version number). Errors use `{"error": "message"}`; validation errors add `details` and return 400. Interactive documentation lists request fields.
 
-*[Table: endpoint list]*
+*Endpoint list*
+
+| Method | Path | Auth | Permission | Body | Success | Errors |
+|---|---|---|---|---|---|---|
+| POST | /api/auth/login | None | Public | JSON | 200 | 400, 401, 403, 429 |
+| POST | /api/auth/guest-login | None | Public | JSON | 200 | 400, 401, 403, 429 |
+| POST | /api/auth/refresh | Refresh cookie | Valid session | — | 200 | 401, 403 |
+| POST | /api/auth/logout | Cookie or Bearer | Any | — | 200 | — |
+| GET | /api/auth/me | Bearer | Signed in (own data checks) | — | 200 | 401, 403 |
+| GET | /api/auth/profile/{id} | Bearer | Signed in (own data checks) | — | 200 | 400, 401, 403, 404 |
+| POST | /api/auth/update-profile | Bearer | Signed in (own data checks) | JSON | 200 | 400, 401, 403 |
+| POST | /api/auth/change-password | Bearer | Signed in (own data checks) | JSON | 200 | 400, 401, 403, 429 |
+| GET | /api/auth/sessions | Bearer | session:read:self | — | 200 | 401, 403 |
+| DELETE | /api/auth/sessions/{id} | Bearer | session:revoke:self | — | 200 | 400, 401, 403, 404 |
+| POST | /api/auth/sessions/revoke-all | Bearer | session:revoke:self | — | 200 | 401, 403 |
+| GET | /api/hotels | None | Public | — | 200 | — |
+| GET | /api/hotels/{id} | None | Public | — | 200 | 400, 404 |
+| POST | /api/hotels | Bearer | hotel:create | JSON | 201 | 400, 401, 403 |
+| PUT | /api/hotels/{id} | Bearer | room:update:owned | JSON | 200 | 400, 401, 403, 404 |
+| DELETE | /api/hotels/{id} | Bearer | hotel:delete:any | — | 200 | 400, 401, 403, 404 |
+| GET | /api/hotels/{id}/members | Bearer | hotel:read:members | — | 200 | 400, 401, 403, 404 |
+| POST | /api/hotels/{id}/members | Bearer | hotel:manage:members | JSON | 201 | 400, 401, 403, 404 |
+| DELETE | /api/hotels/{id}/members/{employeeId} | Bearer | hotel:manage:members | — | 200 | 400, 401, 403, 404 |
+| GET | /api/rooms | None | Public | — | 200 | — |
+| GET | /api/rooms/available | None | Public | — | 200 | — |
+| POST | /api/rooms | Bearer | room:create | JSON | 201 | 400, 401, 403 |
+| PUT | /api/rooms/{id} | Bearer | room:update:owned, room:update:any | JSON | 200 | 400, 401, 403, 404 |
+| DELETE | /api/rooms/{id} | Bearer | room:delete:owned, room:delete:any | — | 200 | 400, 401, 403, 404 |
+| GET | /api/guests/check-username | None | Public | — | 200 | — |
+| GET | /api/guests | Bearer | guest:read:all | — | 200 | 401, 403 |
+| GET | /api/guests/search | Bearer | guest:read:all | — | 200 | 401, 403 |
+| GET | /api/guests/profile/{id} | Bearer | Signed in (own data checks) | — | 200 | 400, 401, 403, 404 |
+| GET | /api/guests/{id} | Bearer | Signed in (own data checks) | — | 200 | 400, 401, 403, 404 |
+| POST | /api/guests | None | Public | JSON | 201 | 400 |
+| PUT | /api/guests/{id} | Bearer | guest:update:any | JSON | 200 | 400, 401, 403, 404 |
+| DELETE | /api/guests/{id} | Bearer | guest:delete:any | — | 200 | 400, 401, 403, 404 |
+| GET | /api/employees | Bearer | employee:read:all | — | 200 | 401, 403 |
+| GET | /api/employees/{id} | Bearer | Signed in (own data checks) | — | 200 | 400, 401, 403, 404 |
+| POST | /api/employees | Bearer | employee:create | JSON | 201 | 400, 401, 403 |
+| PUT | /api/employees/{id} | Bearer | employee:update:any | JSON | 200 | 400, 401, 403, 404 |
+| DELETE | /api/employees/{id} | Bearer | employee:delete:any | — | 200 | 400, 401, 403, 404 |
+| GET | /api/reservations | Bearer | reservation:read:own, reservation:read:all | — | 200 | 401, 403 |
+| GET | /api/reservations/{id} | Bearer | reservation:read:own, reservation:read:all | — | 200 | 400, 401, 403, 404 |
+| POST | /api/reservations | Bearer | reservation:create:self, reservation:create:any | JSON | 201 | 400, 401, 403 |
+| PUT | /api/reservations/{id} | Bearer | reservation:update:own, reservation:update:any | JSON | 200 | 400, 401, 403, 404 |
+| DELETE | /api/reservations/{id} | Bearer | reservation:delete:own, reservation:delete:any | — | 200 | 400, 401, 403, 404 |
+| GET | /api/services | Bearer | service:read | — | 200 | 401, 403 |
+| POST | /api/services | Bearer | service:create | JSON | 201 | 400, 401, 403 |
+| PUT | /api/services/{id} | Bearer | service:update | JSON | 200 | 400, 401, 403, 404 |
+| DELETE | /api/services/{id} | Bearer | service:delete | — | 200 | 400, 401, 403, 404 |
+| GET | /api/services/records | Bearer | service:read | — | 200 | 401, 403 |
+| POST | /api/services/assign | Bearer | service:assign | JSON | 201 | 400, 401, 403 |
+| POST | /api/services/records | Bearer | service:assign | JSON | 201 | 400, 401, 403 |
+| GET | /api/bills | Bearer | bill:read:own, bill:read:all | — | 200 | 401, 403 |
+| GET | /api/bills/{id} | Bearer | bill:read:own, bill:read:all | — | 200 | 400, 401, 403, 404 |
+| PUT | /api/bills/{id} | Bearer | bill:update | JSON | 200 | 400, 401, 403, 404 |
+| PATCH | /api/bills/{id} | Bearer | bill:update | JSON | 200 | 400, 401, 403, 404 |
+| POST | /api/bills/generate | Bearer | bill:create | JSON | 200 | 400, 401, 403 |
+| GET | /api/reports/dashboard | Bearer | report:read:basic | — | 200 | 401, 403 |
+| GET | /api/reports/top-spenders | Bearer | report:read:basic | — | 200 | 401, 403 |
+| GET | /api/reports/upcoming-checkins | Bearer | report:read:basic | — | 200 | 401, 403 |
+| GET | /api/reports/employee-salary | Bearer | report:read:salary | — | 200 | 401, 403 |
+| GET | /api/reports/occupancy | Bearer | report:read:basic | — | 200 | 401, 403 |
+| GET | /api/users/me/permissions | Bearer | Signed in (own data checks) | — | 200 | 401, 403 |
+| GET | /api/users | Bearer | user:read:all | — | 200 | 401, 403 |
+| PUT | /api/users/{type}/{id}/role | Bearer | user:set:role | JSON | 200 | 400, 401, 403, 404 |
+| POST | /api/users/{type}/{id}/ban | Bearer | user:ban | JSON | 200 | 400, 401, 403, 404 |
+| POST | /api/users/{type}/{id}/unban | Bearer | user:unban | JSON | 200 | 400, 401, 403, 404 |
+| GET | /api/booking-groups | Bearer | booking-group:use + group permission | — | 200 | 401, 403 |
+| POST | /api/booking-groups | Bearer | booking-group:use + group permission | JSON | 201 | 400, 401, 403 |
+| GET | /api/booking-groups/{id} | Bearer | booking-group:use + group permission | — | 200 | 400, 401, 403, 404 |
+| PUT | /api/booking-groups/{id} | Bearer | booking-group:use + group permission | JSON | 200 | 400, 401, 403, 404 |
+| DELETE | /api/booking-groups/{id} | Bearer | booking-group:use + group permission | — | 200 | 400, 401, 403, 404 |
+| PUT | /api/booking-groups/{id}/members/{guest_id} | Bearer | booking-group:use + group permission | JSON | 200 | 400, 401, 403, 404 |
+| DELETE | /api/booking-groups/{id}/members/{guest_id} | Bearer | booking-group:use + group permission | — | 200 | 400, 401, 403, 404 |
+| PUT | /api/booking-groups/{id}/reservations/{reservation_id}/assignee | Bearer | booking-group:use + group permission | JSON | 200 | 400, 401, 403, 404 |
+| GET | /api/admin/overview | Bearer | admin:overview | — | 200 | 401, 403 |
+| GET | /api/admin/security | Bearer | admin:audit | — | 200 | 401, 403 |
+| GET | /api/admin/accounts/{kind}/{id} | Bearer | user:read:all | — | 200 | 400, 401, 403, 404 |
+| POST | /api/admin/accounts/{kind}/{id}/revoke | Bearer | admin:sessions | — | 200 | 400, 401, 403, 404 |
+| POST | /api/admin/accounts/bulk/{action} | Bearer | user:ban | JSON | 200 | 400, 401, 403, 404 |
+| POST | /api/admin/moderate/{collection} | Bearer | admin:content | JSON | 200 | 400, 401, 403, 404 |
+| GET | /api/admin/export/{collection} | Bearer | admin:export | — | 200 | 400, 401, 403, 404 |
+| GET | /api/admin/list/{collection} | Bearer | admin:overview | — | 200 | 400, 401, 403, 404 |
 
 ### C6. JWT Authentication Design
-Explain, with a diagram, how login, a protected request, token expiry, refresh, logout and reuse of an old refresh token work. Also cover:
+*Figure 4*
 
-- Token claims (user id, role, issued at, expiry), the signing algorithm and where the secret comes from
-- Lifetimes of the access and refresh tokens and why you chose them
-- Where the tokens are stored in the browser (memory, localStorage or httpOnly cookie), the risks of that choice (XSS, CSRF) and what you did about them
-- What the server checks on every request (signature, expiry, user exists, user not banned)
-- What the frontend does on a 401 (refresh once, then log out)
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  B->>A: Login
+  A-->>B: Access token + httpOnly refresh cookie
+  B->>A: Request with Bearer token
+  A-->>B: 200
+  B->>A: Request with expired token
+  A-->>B: 401
+  B->>A: POST /api/auth/refresh (cookie)
+  A-->>B: New access token + new cookie
+  B->>A: Old refresh value reused
+  A-->>B: 401
+  B->>A: Logout
+  A-->>B: Session revoked, cookie cleared
+```
+*Table: token claims*
 
-*[Diagram: JWT sequence diagram for login, request, expiry, refresh and logout]*
-*[Table: token claims]*
+| Claim | Meaning |
+|---|---|
+| id, type | Account ID and Guest or Employee |
+| role | User or Admin |
+| sid | Session ID |
+| name, username | Display values |
+| iat, exp | Issued at and expiry |
+
+- Algorithm HS256; the secret comes from `JWT_SECRET`.
+- Access tokens last at most 15 minutes, limiting the value of a stolen token. Refresh sessions last 7 days by default.
+- The access token is kept in memory. The refresh token is an httpOnly, SameSite=Lax cookie limited to `/api/auth`, and Secure in production. This reduces XSS theft and cross-site request risk.
+- Every request checks signature, expiry, ban state and that the session is not revoked. The role is read from the database.
+- On a 401 the frontend tries one refresh, then clears the session.
 
 ### C7. RBAC Design
-Explain how a request is authorised, in order: token, user, role check, ownership check, group permission check, handler. Cover:
+*Figure 5*
 
-- The list of roles and permission constants
-- The one reusable check (dependency or decorator) with a short code excerpt (10 to 20 lines)
-- How ownership is enforced in queries (filtering by the owner id, not only checking afterwards)
-- How a new role or permission would be added
-- The special rules for admins and banned users
+```mermaid
+flowchart LR
+  T[Token] --> U[User, ban, session] --> R[Permission] --> O[Ownership] --> G[Hotel or group permission] --> H[Handler]
+```
+Roles are `User` and `Admin`. Permissions are strings such as `reservation:read:own` and `user:ban`, defined in `server/permissions.json`. Staff with role User get only profile and session permissions.
 
-*[Diagram: authorisation flow for one request]*
-*[Code excerpt: the reusable permission check]*
+*Code excerpt: reusable check*
+
+```python
+def permissions_for(user):
+    granted = ROLES.get(user['role'], [])
+    if user['role'] == 'User' and user_type(user) == 'Employee':
+        return [p for p in granted if p.startswith(('profile:', 'session:'))]
+    return granted
+
+def permit(*permissions):
+    def check(user=Depends(current_user)):
+        granted = permissions_for(user)
+        if not set(permissions).intersection(granted):
+            fail(403, 'Access forbidden: insufficient permissions')
+        return user
+    return check
+
+def own(user, ident, label='Not found'):
+    if user['role'] == 'User' and (user_type(user) != 'Guest' or str(user['id']) != str(ident)):
+        fail(404, label)
+```
+Ownership is checked with the signed-in ID, and reservation lists are filtered for users. A new permission is added to `permissions.json` and required with `permit()`. Admins cannot ban admins or change their own role; banned users are rejected on the next request.
 
 ### C8. Admin Dashboard Design
-Describe every admin page, the endpoints it calls, its filters and pagination, its actions, and the audit events each action writes. Explain how bulk actions report how many items were affected and skipped, and how CSV export respects the filters.
+*Figure 6*
 
-*[Diagram: admin pages and the endpoints they call]*
-*[Table: page, endpoints, filters, actions, audit events]*
+```mermaid
+flowchart LR
+  D[Dashboard] --> R[/api/reports/dashboard/]
+  A[Administration] --> O[/api/admin/overview/]
+  A --> L[/api/admin/list/]
+  A --> S[/api/admin/security/]
+  A --> E[/api/admin/export/]
+```
+| Page / tab | Endpoints | Filters | Actions | Audit events |
+|---|---|---|---|---|
+| Dashboard | /api/reports/* | — | Refresh | — |
+| Accounts | /api/admin/list/users, /accounts | search, role, status | details, ban, unban, revoke sessions | ban, unban, revoke_sessions |
+| Reservations | /list/records, /moderate/records | search, status, group, guest | delete selected | delete_reservation |
+| Booking groups | /list/groups, /moderate/groups | search, owner | delete selected | delete_group |
+| Activity | /list/activity | search, event, IP, actor, date range | export | export |
+| Security | /security | last 7 days | view failures by IP and account | — |
+
+Lists are paginated at 25 rows. Bulk actions accept up to 100 IDs and run each item; they return a confirmation message, not affected and skipped counts. CSV export applies the same query filters and neutralises spreadsheet formulas.
 
 ### C9. Security Design and Threats
-A table of threats, the defence and where it is in the code. Cover at least: password database leak, stolen access token, stolen refresh token, brute-force login, privilege escalation, access to another user's record, cross-site scripting, cross-site request forgery, CORS misuse, secrets in the repository, SQL injection and over-posting of fields.
-
-*[Table: threat, defence, file or module]*
+| Threat | Defence | Where |
+|---|---|---|
+| Password database leak | HMAC pepper + bcrypt | security.py |
+| Stolen access token | 15-minute expiry, session check | security.py |
+| Stolen refresh token | httpOnly cookie, hash stored, rotation, revocation | security.py, auth_api.py |
+| Brute force | 5 per account / 20 per IP in 15 minutes | audit.py |
+| Privilege escalation | Server permissions, database role | security.py |
+| Other users' records | Ownership checks | security.py, api.py |
+| XSS | React output escaping; access token in memory | client |
+| CSRF | Bearer header; SameSite=Lax cookie | security.py |
+| CORS misuse | Origin allow-list | app.py |
+| Secrets in repository | Environment variables; .env.example has names only | server |
+| SQL injection | Parameterised queries | db.py |
+| Over-posting | Typed models and field checks | groups.py, api.py |
 
 ### C10. Deployment on Vercel
-Describe the Vercel projects (frontend and API), the build settings and rewrites, how the frontend finds the API, the hosted database, and the names of all environment variables (never the values). Explain how to redeploy.
+*Figure 7*
 
-*[Diagram: deployment layout]*
-*[Table: environment variable names and what each is for]*
+```mermaid
+flowchart LR
+  F[Frontend project] -->|/api rewrite| A[FastAPI project] --> D[(Hosted MySQL)]
+```
+The frontend builds with `npm --prefix client run build` into `client/dist`. It calls `/api`, which `vercel.json` rewrites to the API project (framework `fastapi`). Push to the connected repository or redeploy from Vercel to update.
+
+| Variable | Purpose |
+|---|---|
+| DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME | Database connection |
+| JWT_SECRET, JWT_EXPIRES_IN | Token signing and lifetime |
+| PEPPER, LEGACY_PEPPER | Password hashing and migration |
+| REFRESH_TTL_DAYS | Session lifetime |
+| BCRYPT_ROUNDS | Hash cost |
+| PORT, NODE_ENV, CORS_ORIGINS | Runtime and allowed origins |
+| DEMO_GUEST_PASSWORD, DEMO_ADMIN_PASSWORD | Sample data setup |
 
 ### C11. Testing
-The test strategy (automated API tests, manual tests on the live site), how to run the tests, and a results table: test name, requirement it checks, result. Include the tests for token expiry and tampering, ownership, the group permission matrix, the admin rules and lockout.
+Automated API tests use pytest with a mocked database (`npm run test:server`). The live site is checked manually.
 
-*[Table: tests and results]*
+*Tests and the requirements they check*
+
+| Test | Requirement |
+|---|---|
+| test_login_and_cookie | FR-AUTH-02 |
+| test_bcrypt_legacy_and_unicode_compatibility | FR-AUTH-03 |
+| test_invalid_tokens | FR-AUTH-04 |
+| test_refresh_rotation | FR-AUTH-05 |
+| test_revoked_session_rejects_access_token | FR-AUTH-06 |
+| test_profile_cannot_target_another_account | FR-AUTH-08 |
+| test_permissions_deny_admin_actions | FR-RBAC-01 |
+| test_guest_cannot_access_other_reservation | FR-RBAC-02 |
+| test_booking_group_members_cannot_rename | FR-RBAC-03 |
+| test_booking_group_members_cannot_rename | FR-RBAC-04 |
+| test_admin_cannot_ban_an_admin, test_admin_cannot_change_own_role | FR-RBAC-05 |
+| test_token_ban_and_role_are_authoritative | FR-RBAC-06 |
+| test_guest_cannot_export_or_moderate | FR-ADM-03 |
+| test_guest_cannot_export_or_moderate | FR-ADM-06 |
+| test_public_lists | FR-DOM-01 |
+| test_public_lists | FR-DOM-02 |
+| test_reservation_booking_reserves_room, test_bill_generation_computes_total_and_checkout | FR-DOM-03 |
 
 ## Part D. Evidence: Screenshots of the Running Application
-Take every screenshot on the deployed Vercel URL, with the address bar visible and the logged-in user shown. Crop to the relevant area. Give each a number, a caption saying what it proves and the requirement ID. Mask passwords and tokens.
+S15 was captured on an earlier local build.
 
 ### D1. User Side
-Each screenshot below is required:
+![S01](screenshots/S01.png)
 
-*[S1: signup and login page, with a validation error shown (for example a weak password)]*
-*[S2: the main feature page of a logged-in user, showing only that user's records]*
-*[S3: profile page and the change password form, with the wrong current password rejected]*
-*[S4: the sessions list with the revoke action]*
-*[S5: a group page showing members and their permissions]*
-*[S6: an action denied by RBAC, showing the message in the app and the 403 response in the browser network tab]*
+*S01: Live home page (FR-DOM-01)*
 
-### D2. Security Behaviour
-Use the browser developer tools:
+![S02](screenshots/S02.png)
 
-*[S7: network tab showing the Authorization header (token masked) and an expired token returning 401]*
-*[S8: the refresh request returning a new access token, and the httpOnly cookie in the application tab]*
-*[S9: a banned user rejected on the next request]*
+*S02: Hotel list (FR-DOM-01)*
+
+![S03](screenshots/S03.png)
+
+*S03: Room inventory (FR-DOM-02)*
+
+![S04](screenshots/S04.png)
+
+*S04: Guest registration (FR-AUTH-01)*
+
+![S05](screenshots/S05.png)
+
+*S05: Staff sign-in (FR-AUTH-02)*
 
 ### D3. Admin Dashboard
-Show real data and the matching result of each action:
+![S10](screenshots/S10.png)
 
-*[S10: overview statistics]*
-*[S11: users list with search, filters and pagination]*
-*[S12: user detail with sessions and recent activity]*
-*[S13: the ban dialog with a reason, and the banned state afterwards]*
-*[S14: records and groups moderation list with filters and a bulk action]*
-*[S15: activity log with filters, showing the events caused by the steps above]*
-*[S16: security view with failed logins by IP and by account]*
-*[S17: a CSV export downloaded and opened]*
+*S10: Overview statistics (FR-ADM-04)*
+
+![S11](screenshots/S11.png)
+
+*S11: Accounts list with filters (FR-ADM-01)*
+
+![S13](screenshots/S13.png)
+
+*S13: Banned account with reason (FR-ADM-02)*
+
+![S15](screenshots/S15.png)
+
+*S15: Activity log on local build (FR-ADM-03)*
+
+*S17: the users CSV export lists nine accounts with type, ID, role, name and username. The contents are in the PDF report (FR-ADM-03).*
 
 ### D4. Deployment
-Show that it is live and configured:
-
-*[S18: the Vercel frontend project with the production deployment and domain]*
-*[S19: the Vercel API project with the environment variable names (values hidden)]*
-*[S20: the live API documentation page]*
-
-### D5. Tests
-The output of the automated tests:
-
-*[S21: test run output showing all tests and the result]*
+Live API documentation: https://hotel-api-pearl.vercel.app/docs
 
 ## Part E. Project Management and Conclusion
 
 ### E1. How to Run and Test
-Step by step: prerequisites, the environment file (variable names with example values), and the commands for the backend, frontend and tests. End with how to log in with the test accounts: name the roles (admin and user) and say that the user IDs and passwords are in the PDF report (Appendix), never in this file. Someone who has never seen the project must be able to follow it.
+1. Install Node.js, Python 3.9+ and MySQL or MariaDB.
+2. Clone https://github.com/ashiq547/Hotel-WEB-application.
+3. Install: `npm install`, `npm --prefix client install`, `pip install -r server/requirements.txt`.
+4. Copy `server/.env.example` to `server/.env` and fill it, for example `DB_HOST=localhost`, `DB_PORT=3306`, `DB_NAME=your_database`, `JWT_SECRET=<32+ random characters>`, `PEPPER=<different 32+ random characters>`.
+5. On an empty database run `npm run db:init`.
+6. Run `npm run dev` (backend and frontend). Test with `npm run test:server`; build with `npm run build`.
+7. Log in with an admin or user test account. The user IDs and passwords are in the PDF report (Appendix).
 
 ### E2. GitHub Work
-A table of the issues and pull requests for each major feature (JWT, RBAC, admin dashboard and others): link, title and what it delivered. Say which commits are yours and how the work was divided over time.
+| Item | Title or commit | Delivered |
+|---|---|---|
+| https://github.com/ashiq547/Hotel-WEB-application/issues/2 | 2 | — |
+| https://github.com/ashiq547/Hotel-WEB-application/issues/5 | Connect Hotel Branches views to API | Hotel integration (listed open) |
+| https://github.com/ashiq547/Hotel-WEB-application/issues/6 | Connect Room Inventory grid to API | Room integration (listed open) |
+| https://github.com/ashiq547/Hotel-WEB-application/pull/11 | Prepare backend for Vercel deployment | Deployment preparation |
+| commit 03b0193 | Harden auth | bcrypt + pepper, 15-minute JWTs |
+| commit f75bf82 | Refresh-token sessions | Logout, sessions, password change |
+| commit df157ce | DB-backed RBAC | Ownership, membership, bans |
+| commit 4c9660e | Secure accounts, booking groups, administration | Groups and admin dashboard |
 
-*[Table: issue, pull request, what it delivered]*
+I worked alone; the commits are by AR Sajid. The listed security and admin commits are dated 27–28 November 2026.
 
 ### E3. Limitations
-An honest list: what is missing or only partly done, known bugs, and security risks you did not cover. Hiding a problem is worse than reporting it.
+- The dashboard shows the same value for today's and monthly revenue while the chart is dated August 2026; this needs checking.
+- The hotel search default dates (7–9 August) are in the past.
+- Bulk actions do not report affected and skipped counts.
+- Reuse of an old refresh token is rejected but does not revoke the whole session.
 
 ### E4. Future Work
-What you would build or fix next, in priority order, with one line of reason each.
+1. Revoke the session on refresh-token reuse, to contain theft.
+2. Report bulk affected and skipped counts, so admins can confirm results.
+3. Fix the revenue figure and default dates, so data is correct.
+4. Capture the remaining security screenshots, to evidence behaviour.
 
 ### E5. Sources, Libraries and Tools
-A table of every library, tutorial, document and tool you used (name, version or link, what for). If you used any AI tool, say which one, for which part, and what you checked or changed yourself.
+AI tools (GitHub Copilot / Copilot SDK) were used for code inspection, debugging, test setup, and implementation guidance. I reviewed and verified the generated changes, ran builds and tests, and checked the application behaviour myself.
 
-*[Table: sources, libraries and tools]*
+| Name | Used for |
+|---|---|
+| React, TypeScript, Vite, Tailwind CSS | Frontend |
+| Axios, React Router, React Hook Form, Zod | Requests, routing, forms |
+| Recharts, jsPDF, Phosphor Icons | Charts, PDF, icons |
+| FastAPI, Uvicorn, PyMySQL | API and database |
+| PyJWT, bcrypt, python-dotenv | Security and configuration |
+| pytest, httpx | Tests |
+| GitHub Copilot / Copilot SDK | AI assistance |
+
+## Appendix. Test Accounts and Video Demo
+Video demo: https://youtu.be/FT0PDIx4z1U
+
+Test account user IDs and passwords are provided only in the PDF report.
