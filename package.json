@@ -4,12 +4,12 @@
   "description": "Hotel.com - Full Stack Hotel Management System",
   "scripts": {
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "python3 server/run.py --reload",
+    "dev:server": "node run-server.cjs --reload",
     "dev:client": "npm --prefix client run dev",
-    "db:init": "python3 server/run.py --init-db",
+    "db:init": "node run-server.cjs --init-db",
     "build": "npm --prefix client run build",
-    "start:server": "python3 server/run.py",
-    "test:server": "python3 server/run.py --test"
+    "start:server": "node run-server.cjs",
+    "test:server": "node run-server.cjs --test"
   },
   "devDependencies": {
     "concurrently": "^10.0.4"

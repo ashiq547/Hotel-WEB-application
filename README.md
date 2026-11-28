@@ -73,41 +73,60 @@ The main routes are grouped by who can access them.
 
 ## 🚀 Quick Start Guide
 
-### 1. Clone the Repository
+Install Node.js, Python 3.10 or newer, and MySQL or MariaDB. Run the commands below from the project root.
+
+### 1. Download the project
+
+Clone the repository, or download and extract the ZIP from GitHub and open the extracted folder in VS Code.
+
 ```bash
-git clone https://github.com/ashiq547/Hotel-WEB-application
+git clone https://github.com/ashiq547/Hotel-WEB-application.git
 cd Hotel-WEB-application
 ```
 
-### 2. Install Project Dependencies
+### 2. Install dependencies and copy the environment template
+
+**Windows PowerShell**
+
+```powershell
+npm.cmd install
+npm.cmd --prefix client install
+python -m venv server/.venv
+.\server\.venv\Scripts\python.exe -m pip install -r server/requirements.txt
+Copy-Item server/.env.example server/.env
+```
+
+**macOS or Linux**
+
 ```bash
 npm install
 npm --prefix client install
 python3 -m venv server/.venv
 server/.venv/bin/python -m pip install -r server/requirements.txt
+cp server/.env.example server/.env
 ```
 
-### 3. Configure Environment Variables
-Copy [server/.env.example](server/.env.example) to `server/.env`. Set the MySQL connection details and use distinct, persistent random values for `JWT_SECRET` and `PEPPER`. Production requires at least 32 characters for each. Set `LEGACY_PEPPER` if the previous bcrypt hashes used a different pepper.
+### 3. Configure MySQL and seed an empty database
 
-### 4. Initialize an Empty Database
+Start MySQL and edit `server/.env`. Set the database connection details and distinct, persistent random values for `JWT_SECRET` and `PEPPER`. Production requires at least 32 characters for each. Set `LEGACY_PEPPER` if the previous bcrypt hashes used a different pepper.
 
-Start MySQL and set distinct `DEMO_ADMIN_PASSWORD` and `DEMO_GUEST_PASSWORD` values in `server/.env`. Passwords must be 8 to 128 characters and contain at least one letter and one number.
+For a new database, set distinct `DEMO_ADMIN_PASSWORD` and `DEMO_GUEST_PASSWORD` values. Passwords must be 8 to 128 characters and contain at least one letter and one number. Run the initializer once.
 
-```bash
-npm run db:init
+```powershell
+npm.cmd run db:init
 ```
 
-The initializer stops if the chosen database already has tables. Existing installations can start the app with their current database. The API creates its security and booking-group tables when needed.
+On macOS or Linux use `npm run db:init`. The initializer stops if the chosen database already has tables. If you already have a database for this project, skip initialization and point `server/.env` to it.
 
-### 5. Start Development Server
-```bash
-npm run dev
+### 4. Start React and FastAPI
+
+```powershell
+npm.cmd run dev
 ```
 
-Open **`http://localhost:3000`**. FastAPI runs on port 5001 with interactive API docs at **`http://localhost:5001/docs`**. The Vite `/api` proxy needs no changes.
+On macOS or Linux use `npm run dev`. Open the **Local** URL printed by Vite, usually `http://localhost:3000`. Keep the terminal and MySQL running. Press `Ctrl+C` to stop the app.
 
-On Windows, create the environment with `py -m venv server/.venv`, then install using `server\.venv\Scripts\python -m pip install -r server/requirements.txt`. The server launcher uses that virtual environment when present. If Windows does not provide the `python3` command, use `py server/run.py --reload` and run `npm run dev:client` in another terminal. Use `py server/run.py --init-db` to seed or `py server/run.py --test` to test.
+FastAPI defaults to port `5001`. If you set `PORT` in `server/.env`, Vite forwards `/api` requests to that port. The API docs are at `http://localhost:<PORT>/docs`.
 
 ---
 
