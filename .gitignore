@@ -43,3 +43,5 @@ __pycache__/
 
 tmp-login-*.json
 /.vercel/
+
+/README.demo.local.md
