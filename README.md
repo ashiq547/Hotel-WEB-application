@@ -132,18 +132,25 @@ FastAPI defaults to port `5001`. If you set `PORT` in `server/.env`, Vite forwar
 
 ## Demo accounts
 
-These accounts are configured in the live demo. Use the credentials sheet for the environment you are demonstrating. Demo passwords are shared privately, and local credential files are ignored by Git.
+These accounts are configured in the live demo. The deployment owner can find the current passwords in `demo-production-accounts.env.local`, an ignored file that is distributed privately. For an existing local demo, use `demo-local-accounts.env.local`.
 
-| Account ID | Username | Login role | Sign-in route |
-| --- | --- | --- | --- |
-| Employee 1 | `admin` | Admin | `/login` |
-| Employee 3 | `admin2` | Admin | `/login` |
-| Employee 2 | `receptionist` | User (Receptionist designation) | `/login` |
-| Guest 1 | `tanvir` | User | `/guest-login` |
-| Guest 2 | `nusrat` | User | `/guest-login` |
-| Guest 3 | `arif` | User | `/guest-login` |
+| Account ID | Username | Password entry in the live credentials file | Login role | Sign-in route |
+| --- | --- | --- | --- | --- |
+| Employee 1 | `admin` | `ADMIN_PASSWORD` | Admin | `/login` |
+| Employee 3 | `admin2` | `ADMIN2_PASSWORD` | Admin | `/login` |
+| Employee 2 | `receptionist` | `RECEPTIONIST_PASSWORD` | User (Receptionist designation) | `/login` |
+| Guest 1 | `tanvir` | `TANVIR_PASSWORD` | User | `/guest-login` |
+| Guest 2 | `nusrat` | `NUSRAT_PASSWORD` | User | `/guest-login` |
+| Guest 3 | `arif` | `ARIF_PASSWORD` | User | `/guest-login` |
 
-On a freshly seeded local database, sign in as `admin` with `DEMO_ADMIN_PASSWORD` or as `tanvir` with `DEMO_GUEST_PASSWORD`.
+For a fresh local database, put your chosen passwords in `server/.env` before running the initializer. The following values are examples for a disposable local database.
+
+```dotenv
+DEMO_ADMIN_PASSWORD=LocalAdmin2026
+DEMO_GUEST_PASSWORD=LocalGuest2026
+```
+
+Sign in as `admin` with the value of `DEMO_ADMIN_PASSWORD` or as `tanvir` with the value of `DEMO_GUEST_PASSWORD`.
 
 Admins can create staff accounts under `/employees` and manage account roles under `/users`. The login roles are **User** and **Admin**. Employee designations and hotel membership labels are separate.
 
