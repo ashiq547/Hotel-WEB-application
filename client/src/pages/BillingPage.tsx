@@ -140,7 +140,7 @@ export const BillingPage: React.FC = () => {
     doc.save(`Invoice_INV-${viewBill.Bill_ID}.pdf`);
   };
 
-  const canGenerate = user?.role === 'Admin' || user?.role === 'Manager' || user?.role === 'Receptionist';
+  const canGenerate = user?.role === 'Admin';
 
   return (
     <div className="space-y-6">

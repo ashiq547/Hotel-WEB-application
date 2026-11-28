@@ -1,5 +1,6 @@
 """JWT, bcrypt, authoritative roles and compatible session tables."""
 import hashlib
+import hmac
 import os
 import re
 import secrets
@@ -10,29 +11,40 @@ import jwt
 from fastapi import Depends, HTTPException, Request
 from db import get_db
 
-PRODUCTION = os.getenv('NODE_ENV') == 'production'
-SECRET = os.getenv('JWT_SECRET') or (None if PRODUCTION else 'dev_only_insecure_jwt_secret_change_me')
-if not SECRET:
-    raise RuntimeError('JWT_SECRET environment variable must be set')
-PEPPER = os.getenv('PEPPER') or os.getenv('JWT_SECRET') or 'dev_only_insecure_pepper_change_me'
+PRODUCTION = os.getenv('NODE_ENV') == 'production' or os.getenv('VERCEL_ENV') in ('production', 'preview')
+SECRET = os.getenv('JWT_SECRET')
+PEPPER = os.getenv('PEPPER')
+if PRODUCTION and (len(SECRET or '') < 32 or len(PEPPER or '') < 32 or SECRET == PEPPER):
+    raise RuntimeError('Configure distinct JWT_SECRET and PEPPER values of at least 32 characters')
+SECRET = SECRET or secrets.token_hex(32)
+PEPPER = PEPPER or SECRET
+LEGACY_PEPPER = os.getenv('LEGACY_PEPPER') or PEPPER
 COOKIE = 'hms_refresh'
 
 def fail(status, message):
     raise HTTPException(status, message)
 
+def password_input(plain):
+    return hmac.new(PEPPER.encode(), plain.encode(), hashlib.sha256).hexdigest().encode()
+
 def hash_password(plain):
-    # Preserve existing hashes by truncating UTF-8 input to 72 bytes, including the pepper.
-    return bcrypt.hashpw((str(plain) + PEPPER).encode()[:72], bcrypt.gensalt(int(os.getenv('BCRYPT_ROUNDS', '10')))).decode()
+    return 'v2:' + bcrypt.hashpw(password_input(plain), bcrypt.gensalt(int(os.getenv('BCRYPT_ROUNDS', '10')))).decode()
 
 def verify_password(plain, stored):
-    if not stored:
+    if not isinstance(plain, str) or not stored:
         return False
-    if re.match(r'^\$2[aby]\$', stored):
-        try:
-            return bcrypt.checkpw((str(plain) + PEPPER).encode()[:72], stored.encode())
-        except ValueError:
-            return False
-    return secrets.compare_digest(str(plain), stored)
+    try:
+        if stored.startswith('v2:'):
+            return bcrypt.checkpw(password_input(plain), stored[3:].encode())
+        if re.match(r'^\$2[aby]\$', stored):
+            return bcrypt.checkpw((plain + LEGACY_PEPPER).encode()[:72], stored.encode())
+    except ValueError:
+        return False
+    return False
+
+def validate_password(value):
+    if not isinstance(value, str) or not 8 <= len(value) <= 128 or not any(c.isalpha() for c in value) or not any(c.isdigit() for c in value):
+        fail(400, 'Password must contain 8-128 characters, including a letter and a number')
 
 def token(user):
     ttl = os.getenv('JWT_EXPIRES_IN', '15m')
@@ -41,7 +53,7 @@ def token(user):
         raise RuntimeError('JWT_EXPIRES_IN must be seconds or a duration such as 15m')
     seconds = int(match[1]) * {'': 1, 's': 1, 'm': 60, 'h': 3600, 'd': 86400}[match[2]]
     now = datetime.now(timezone.utc)
-    return jwt.encode({**user, 'iat': now, 'exp': now + timedelta(seconds=seconds)}, SECRET, algorithm='HS256')
+    return jwt.encode({**user, 'iat': now, 'exp': now + timedelta(seconds=max(1, min(seconds, 900)))}, SECRET, algorithm='HS256')
 
 _tables_ready = False
 _members_ready = False
@@ -58,8 +70,8 @@ def ensure_tables(db):
 def _create_tables(db):
     db.query('''CREATE TABLE IF NOT EXISTS User_Account (
       User_Account_ID INT AUTO_INCREMENT PRIMARY KEY, User_Type VARCHAR(20) NOT NULL,
-      User_Ref_ID INT NOT NULL, Role VARCHAR(30) NOT NULL DEFAULT 'Guest', Banned TINYINT(1) NOT NULL DEFAULT 0,
-      Banned_At DATETIME NULL, Ban_Reason VARCHAR(255) NULL, Banned_By INT NULL,
+      User_Ref_ID INT NOT NULL, Role VARCHAR(30) NOT NULL DEFAULT 'User', Banned TINYINT(1) NOT NULL DEFAULT 0,
+      Banned_At DATETIME NULL, Ban_Reason VARCHAR(255) NULL, Banned_By INT NULL, Created_At TIMESTAMP NULL DEFAULT CURRENT_TIMESTAMP,
       UNIQUE KEY uniq_account (User_Type, User_Ref_ID)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4''')
     db.query('''CREATE TABLE IF NOT EXISTS Refresh_Token (
       Token_ID INT AUTO_INCREMENT PRIMARY KEY, User_Type VARCHAR(20) NOT NULL, User_ID INT NOT NULL,
@@ -84,53 +96,71 @@ def _create_members(db):
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4''')
 
 def user_type(user):
-    return user.get('type') or ('Guest' if user['role'].lower() == 'guest' else 'Employee')
+    return user['type']
 
 def account(db, typ, ident, default=None):
     ensure_tables(db)
     if default:
-        db.query('INSERT IGNORE INTO User_Account (User_Type, User_Ref_ID, Role) VALUES (?, ?, ?)', [typ, ident, default])
+        db.query('INSERT IGNORE INTO User_Account (User_Type, User_Ref_ID, Role, Created_At) VALUES (?, ?, ?, NOW())', [typ, ident, default])
     return db.one('SELECT * FROM User_Account WHERE User_Type = ? AND User_Ref_ID = ?', [typ, ident])
 
-# Generated from the previous server's permission map for exact role compatibility.
 import json
 from pathlib import Path
 ROLES = json.loads(Path(__file__).with_name('permissions.json').read_text())
 
-def current_user(request: Request, db=Depends(get_db, scope="function")):
+def decode_access(raw):
+    try:
+        user = jwt.decode(raw, SECRET, algorithms=['HS256'], options={'require': ['exp', 'iat', 'id', 'role', 'sid']})
+        if type(user['id']) is not int or type(user['sid']) is not int or user.get('type') not in ('Guest', 'Employee'):
+            return None
+        return user
+    except (jwt.PyJWTError, ValueError):
+        return None
+
+def require_access_token(request: Request):
     auth = request.headers.get('authorization', '')
     if not auth.startswith('Bearer ') or not auth[7:].strip():
         fail(401, 'Access token required')
-    try:
-        user = jwt.decode(auth[7:].strip(), SECRET, algorithms=['HS256'])
-        if 'id' not in user or not user.get('role'):
-            raise ValueError()
-    except (jwt.PyJWTError, ValueError):
+    user = decode_access(auth[7:].strip())
+    if not user:
         fail(401, 'Invalid, tampered or expired token')
+    return user
+
+def current_user(user=Depends(require_access_token), db=Depends(get_db, scope="function")):
     typ = user_type(user)
     row = account(db, typ, user['id'])
     if row and row['Banned']:
         fail(403, 'Your account is banned')
-    user['type'] = typ
-    user['role'] = row['Role'] if row else user['role']
+    if not row or not db.one('''SELECT Token_ID FROM Refresh_Token WHERE Token_ID = ?
+        AND User_Type = ? AND User_ID = ? AND Revoked_At IS NULL AND Expires_At > NOW()''',
+        [user['sid'], typ, user['id']]):
+        fail(401, 'Session revoked or expired')
+    user['role'] = row['Role']
     return user
+
+def permissions_for(user):
+    granted = ROLES.get(user['role'], [])
+    if user['role'] == 'User' and user_type(user) == 'Employee':
+        return [p for p in granted if p.startswith(('profile:', 'session:'))]
+    return granted
 
 def permit(*permissions):
     def check(user=Depends(current_user)):
-        if not set(permissions).intersection(ROLES.get(user['role'], [])):
+        granted = permissions_for(user)
+        if not set(permissions).intersection(granted):
             fail(403, 'Access forbidden: insufficient permissions')
         return user
     return check
 
 def own(user, ident, label='Not found'):
-    if user_type(user) == 'Guest' and int(user['id']) != int(ident):
+    if user['role'] == 'User' and (user_type(user) != 'Guest' or str(user['id']) != str(ident)):
         fail(404, label)
 
 def hotel_guard(db, user, hotel_id, manager=False):
-    if user_type(user) == 'Guest':
-        fail(403, 'Staff access required')
     if user['role'] == 'Admin':
         return
+    if user_type(user) != 'Employee':
+        fail(403, 'Staff access required')
     ensure_members(db)
     row = db.one('SELECT Member_Role FROM Hotel_Member WHERE Hotel_ID = ? AND Employee_ID = ?', [hotel_id, user['id']])
     if not row:
@@ -141,15 +171,20 @@ def hotel_guard(db, user, hotel_id, manager=False):
 def digest(raw):
     return hashlib.sha256(raw.encode()).hexdigest()
 
-def new_session(db, typ, ident, request, response):
+def new_session(db, typ, ident, request, response, session_id=None, expires_at=None):
     ensure_tables(db)
     raw = secrets.token_hex(32)
     expires = datetime.now(timezone.utc) + timedelta(days=int(os.getenv('REFRESH_TTL_DAYS', '7')))
-    db.insert('Refresh_Token', {'User_Type': typ, 'User_ID': ident, 'Token_Hash': digest(raw),
-      'User_Agent': request.headers.get('user-agent', '')[:255], 'IP_Address': (request.client.host if request.client else '')[:64],
-      'Expires_At': expires.replace(tzinfo=None)})
+    if expires_at is not None:
+        expires = expires_at.replace(tzinfo=timezone.utc)
+    if session_id is None:
+        session_id = db.insert('Refresh_Token', {'User_Type': typ, 'User_ID': ident, 'Token_Hash': digest(raw),
+          'User_Agent': request.headers.get('user-agent', '')[:255], 'IP_Address': (request.client.host if request.client else '')[:64],
+          'Expires_At': expires.replace(tzinfo=None)})
+    else:
+        db.query('UPDATE Refresh_Token SET Token_Hash = ?, Last_Used_At = NOW() WHERE Token_ID = ?', [digest(raw), session_id])
     response.set_cookie(COOKIE, raw, expires=expires, httponly=True, secure=PRODUCTION, samesite='lax', path='/api/auth')
-    return digest(raw)
+    return session_id
 
 def clear_cookie(response):
     response.delete_cookie(COOKIE, path='/api/auth')

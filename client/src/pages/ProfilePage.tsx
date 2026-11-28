@@ -44,7 +44,7 @@ export const ProfilePage: React.FC = () => {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [nameFeedback, setNameFeedback] = useState<{ type: 'success' | 'error'; msg: string } | null>(null);
 
-  const role = user?.role || 'Guest';
+  const role = user?.role || 'User';
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -91,8 +91,8 @@ export const ProfilePage: React.FC = () => {
       setPwFeedback({ type: 'error', msg: 'Please fill in all password fields.' });
       return;
     }
-    if (newPassword.length < 6) {
-      setPwFeedback({ type: 'error', msg: 'New password must be at least 6 characters long.' });
+    if (newPassword.length < 8) {
+      setPwFeedback({ type: 'error', msg: 'New password must be at least 8 characters long.' });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -114,7 +114,7 @@ export const ProfilePage: React.FC = () => {
       setNewPassword('');
       setConfirmPassword('');
       setTimeout(() => {
-        window.location.href = role === 'Guest' ? '/guest-login' : '/login';
+        window.location.href = user.type === 'Guest' ? '/guest-login' : '/login';
       }, 1500);
     } catch (err: any) {
       setPwFeedback({

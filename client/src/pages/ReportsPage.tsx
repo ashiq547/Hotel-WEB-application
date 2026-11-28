@@ -134,7 +134,7 @@ export const ReportsPage: React.FC = () => {
         >
           Occupancy Rate Report
         </button>
-        {(user?.role === 'Admin' || user?.role === 'Manager') && (
+        {(user?.role === 'Admin') && (
           <button
             onClick={() => setActiveTab('employee-salary')}
             className={`pb-3 text-xs font-mono font-semibold transition-all border-b-2 ${

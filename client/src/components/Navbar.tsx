@@ -19,7 +19,8 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const [isDark, setIsDark] = useState<boolean>(document.documentElement.classList.contains('dark'));
 
-  const isStaff = user && (user.role === 'Admin' || user.role === 'Manager' || user.role === 'Receptionist');
+  const [logoutError, setLogoutError] = useState('');
+  const isStaff = user && (user.role === 'Admin');
 
   const toggleDarkMode = () => {
     if (isDark) {
@@ -37,6 +38,7 @@ export const Navbar: React.FC = () => {
         ? 'bg-acc-950 text-white border-acc-800' 
         : 'bg-white dark:bg-acc-900 border-acc-200 dark:border-acc-800 text-acc-950 dark:text-acc-50'
     }`}>
+      {logoutError && <div role="alert" className="absolute top-full right-4 rounded bg-red-700 p-2 text-sm text-white">{logoutError}</div>}
       {/* Brand / Logo Title */}
       <div className="flex items-center gap-4">
         <Link to="/" className="flex items-center gap-3 group">
@@ -86,7 +88,7 @@ export const Navbar: React.FC = () => {
         </Link>
 
         {/* Guest Portal Navigation Link */}
-        {user?.role === 'Guest' && (
+        {(user?.role === 'User' && user.type === 'Guest') && (
           <Link
             to="/guest-dashboard"
             className="px-3 py-1.5 bg-brand-500 text-acc-950 font-bold text-xs rounded font-mono flex items-center gap-1.5 shadow"
@@ -95,6 +97,8 @@ export const Navbar: React.FC = () => {
             <span>My Guest Portal</span>
           </Link>
         )}
+
+        {(user?.role === 'User' && user.type === 'Guest') && <Link to="/booking-groups" className="rounded px-2 py-1.5 text-xs font-semibold hover:bg-acc-100 dark:hover:bg-acc-800">Booking groups</Link>}
 
         {/* Staff-Only Control Dashboard */}
         {isStaff ? (
@@ -134,7 +138,11 @@ export const Navbar: React.FC = () => {
                 <UserCircleIcon size={22} />
               </Link>
               <button
-                onClick={logout}
+                onClick={async () => {
+                  setLogoutError('');
+                  try { await logout(); navigate('/'); }
+                  catch { setLogoutError('Could not sign out. Please retry.'); }
+                }}
                 className="p-2 text-acc-400 hover:text-red-400 rounded transition-colors"
                 title="Log Out"
               >

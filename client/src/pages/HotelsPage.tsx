@@ -141,7 +141,7 @@ export const HotelsPage: React.FC = () => {
     setTimeout(() => {
       if (!token) {
         navigate(`/register?hotelId=${hotelId}`);
-      } else if (user?.role === 'Guest') {
+      } else if ((user?.role === 'User' && user.type === 'Guest')) {
         setSelectedHotelForBooking(hotelId);
         setGuestBookingModalOpen(true);
       } else {
@@ -157,7 +157,7 @@ export const HotelsPage: React.FC = () => {
            (h.City && h.City.toLowerCase().includes(search.toLowerCase()));
   });
 
-  const canEdit = user?.role === 'Admin' || user?.role === 'Manager';
+  const canEdit = user?.role === 'Admin';
   const canDelete = user?.role === 'Admin';
 
   // Region options come from the hotels in the database, so newly added cities show up

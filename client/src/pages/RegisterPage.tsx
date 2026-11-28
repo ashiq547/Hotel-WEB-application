@@ -85,8 +85,8 @@ export const RegisterPage: React.FC = () => {
       return;
     }
 
-    if (!form.Password || form.Password.length < 4) {
-      setErrorMsg('Password must be at least 4 characters long.');
+    if (!form.Password || form.Password.length < 8) {
+      setErrorMsg('Password must be at least 8 characters long.');
       return;
     }
 

@@ -1,5 +1,6 @@
 """Initialize an empty database only. Existing hotel data is never reset."""
 import json
+import secrets
 import os
 from pathlib import Path
 import re
@@ -9,9 +10,15 @@ import pymysql
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from db import Database, adapt_sql
-from security import hash_password, ensure_tables, ensure_members
+from security import hash_password, ensure_tables, ensure_members, validate_password
 
 def main():
+    demo_guest = os.environ['DEMO_GUEST_PASSWORD']
+    demo_admin = os.environ['DEMO_ADMIN_PASSWORD']
+    for password in (demo_guest, demo_admin):
+        validate_password(password)
+    if demo_guest == demo_admin:
+        raise ValueError('Use different passwords for the two demo accounts')
     name = os.getenv('DB_NAME', 'Hotel_Management_System')
     if not re.fullmatch(r'[A-Za-z0-9_]+', name):
         raise ValueError('DB_NAME must contain only letters, numbers and underscores')
@@ -46,7 +53,7 @@ def main():
                     db.query(f'ALTER TABLE {table} ADD COLUMN {column}')
         ensure_tables(db)
         ensure_members(db)
-        passwords = {k: hash_password(v) for k, v in {'guestPw': 'password', 'guestPw2': '1234', 'staffPw': 'admin123', 'staffPw2': '54321'}.items()}
+        passwords = {k: hash_password(v) for k, v in {'guestPw': demo_guest, 'guestPw2': secrets.token_hex(24), 'staffPw': demo_admin, 'staffPw2': secrets.token_hex(24)}.items()}
         for seed in json.loads((ROOT / 'seed.json').read_text()):
             # The legacy seed grouped several inserts in a single string.
             params = [passwords[k] for k in seed['passwords']]

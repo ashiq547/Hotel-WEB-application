@@ -7,12 +7,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from db import get_db
 from auth_api import router as auth_router
 from api import router as operations_router
+from admin_api import router as admin_router
+from groups import router as groups_router
 
 app = FastAPI(title='Hotel Management System API', version='2.0.0', redirect_slashes=True)
-app.add_middleware(CORSMiddleware, allow_origins=os.getenv('CORS_ORIGINS', 'http://localhost:3000,http://localhost:5173').split(','),
+origins = [origin.strip() for origin in os.getenv('CORS_ORIGINS', 'http://localhost:3000,http://localhost:5173').split(',')]
+app.add_middleware(CORSMiddleware, allow_origins=[origin for origin in origins if origin.startswith(('http://', 'https://'))],
                    allow_credentials=True, allow_methods=['*'], allow_headers=['*'])
 
 @app.exception_handler(HTTPException)
@@ -21,14 +23,14 @@ async def http_error(request: Request, exc: HTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
-    return JSONResponse({'error': 'Invalid request', 'details': exc.errors()}, status_code=400)
+    return JSONResponse({'error': 'Invalid request', 'details': [{'field': error['loc'], 'message': error['msg']} for error in exc.errors()]}, status_code=400)
 
 @app.exception_handler(pymysql.MySQLError)
 async def database_error(request: Request, exc: pymysql.MySQLError):
     code = exc.args[0] if exc.args else 0
     status = 409 if code in (1062, 1451, 1452) else 400 if code == 1644 else 500
     logging.exception('Database request failed')
-    message = str(exc.args[1]) if status < 500 and len(exc.args) > 1 else 'Database request failed'
+    message = {409: 'The request conflicts with existing data', 400: 'The request violates a data constraint'}.get(status, 'Database request failed')
     return JSONResponse({'error': message}, status_code=status)
 
 @app.exception_handler(Exception)
@@ -36,12 +38,21 @@ async def unexpected_error(request: Request, exc: Exception):
     logging.exception('API request failed')
     return JSONResponse({'error': 'Internal Server Error'}, status_code=500)
 
+@app.middleware('http')
+async def prevent_api_caching(request: Request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith('/api/'):
+        response.headers['Cache-Control'] = 'no-store'
+    return response
+
 @app.get('/api/health')
 def health():
     return {'status': 'OK', 'timestamp': datetime.now(timezone.utc), 'message': 'Hotel Management System Backend API is active'}
 
 app.include_router(auth_router)
 app.include_router(operations_router)
+app.include_router(admin_router)
+app.include_router(groups_router)
 
 if __name__ == '__main__':
     import uvicorn

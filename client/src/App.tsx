@@ -16,13 +16,14 @@ import { ReportsPage } from './pages/ReportsPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { GuestDashboardPage } from './pages/GuestDashboardPage';
 import { ProfilePage } from './pages/ProfilePage';
+import { BookingGroupsPage } from './pages/BookingGroupsPage';
 import { UserManagementPage } from './pages/UserManagementPage';
 
 /**
  * Route guards mirror the server RBAC rules. The server is authoritative;
  * these guards just avoid sending users to pages they cannot use.
  */
-const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: string[] }> = ({ children, roles }) => {
+const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: string[]; guest?: boolean }> = ({ children, roles, guest }) => {
   const { token, user, loading } = useAuth();
   if (loading) {
     return (
@@ -32,17 +33,9 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; roles?: string[] }> 
     );
   }
   if (!token) return <Navigate to="/guest-login" replace />;
-  if (roles && (!user || !roles.includes(user.role))) {
+  if ((roles && (!user || !roles.includes(user.role))) || (guest && user?.type !== 'Guest')) {
     // Server would 403 — send the user somewhere they belong instead.
-    return <Navigate to={user?.role === 'Guest' ? '/guest-dashboard' : '/dashboard'} replace />;
-  }
-  return <>{children}</>;
-};
-
-const StaffDashboardGuard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
-  if (user?.role === 'Guest') {
-    return <Navigate to="/guest-dashboard" replace />;
+    return <Navigate to={(user?.role === 'User' && user.type === 'Guest') ? '/guest-dashboard' : user?.role === 'Admin' ? '/dashboard' : '/profile'} replace />;
   }
   return <>{children}</>;
 };
@@ -62,15 +55,17 @@ export const App: React.FC = () => {
             <Route path="login" element={<LoginPage />} />
             <Route path="hotels" element={<HotelsPage />} />
             <Route path="rooms" element={<RoomsPage />} />
-            <Route path="guest-dashboard" element={<ProtectedRoute roles={['Guest']}><GuestDashboardPage /></ProtectedRoute>} />
+            <Route path="guest-dashboard" element={<ProtectedRoute roles={['User']} guest><GuestDashboardPage /></ProtectedRoute>} />
+
+            <Route path="booking-groups" element={<ProtectedRoute roles={['User']} guest><BookingGroupsPage /></ProtectedRoute>} />
 
             {/* Protected Management & Admin Operations — role lists match the server */}
-            <Route path="dashboard" element={<ProtectedRoute roles={['Admin', 'Manager', 'Receptionist']}><DashboardPage /></ProtectedRoute>} />
-            <Route path="services" element={<ProtectedRoute roles={['Admin', 'Manager', 'Receptionist']}><ServicesPage /></ProtectedRoute>} />
-            <Route path="billing" element={<ProtectedRoute roles={['Admin', 'Manager', 'Receptionist']}><BillingPage /></ProtectedRoute>} />
-            <Route path="employees" element={<ProtectedRoute roles={['Admin', 'Manager']}><EmployeesPage /></ProtectedRoute>} />
-            <Route path="reports" element={<ProtectedRoute roles={['Admin', 'Manager', 'Receptionist']}><ReportsPage /></ProtectedRoute>} />
-            <Route path="settings" element={<ProtectedRoute roles={['Admin', 'Manager']}><SettingsPage /></ProtectedRoute>} />
+            <Route path="dashboard" element={<ProtectedRoute roles={['Admin']}><DashboardPage /></ProtectedRoute>} />
+            <Route path="services" element={<ProtectedRoute roles={['Admin']}><ServicesPage /></ProtectedRoute>} />
+            <Route path="billing" element={<ProtectedRoute roles={['Admin']}><BillingPage /></ProtectedRoute>} />
+            <Route path="employees" element={<ProtectedRoute roles={['Admin']}><EmployeesPage /></ProtectedRoute>} />
+            <Route path="reports" element={<ProtectedRoute roles={['Admin']}><ReportsPage /></ProtectedRoute>} />
+            <Route path="settings" element={<ProtectedRoute roles={['Admin']}><SettingsPage /></ProtectedRoute>} />
             <Route path="profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
             {/* Admin-only: server enforces user:read:all etc. */}

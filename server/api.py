@@ -4,8 +4,10 @@ from datetime import date
 from pathlib import Path
 from fastapi import APIRouter, Body, Depends, Request
 from db import get_db
+from audit import audit
+from groups import group_guard
 from security import (current_user, permit, fail, own, user_type, hotel_guard, ensure_members,
-                      account, revoke_all, hash_password, ROLES)
+                      account, revoke_all, hash_password, validate_password, permissions_for, ROLES)
 
 router = APIRouter(prefix='/api')
 SQL = json.loads(Path(__file__).with_name('queries.json').read_text())
@@ -82,13 +84,14 @@ def update_hotel(id: int, body: dict = Body(...), user=Depends(permit('room:upda
     return existing(db, 'Hotel', id)
 
 @router.delete('/hotels/{id}')
-def delete_hotel(id: int, user=Depends(permit('hotel:delete:any')), db=Depends(get_db, scope="function")):
+def delete_hotel(id: int, request: Request, user=Depends(permit('hotel:delete:any')), db=Depends(get_db, scope="function")):
     existing(db, 'Hotel', id)
     counts = db.one(query('deleteHotel', 1), [id, id])
     if counts['employees'] or counts['reservations']:
         fail(409, 'Cannot delete this hotel: it is still referenced by employees or reservations.')
     removed = db.query('DELETE FROM Room WHERE Hotel_ID = ?', [id])
     db.query('DELETE FROM Hotel WHERE Hotel_ID = ?', [id])
+    audit(db, request, 'delete_hotel', user, str(id))
     return {'message': 'Hotel deleted successfully', 'Hotel_ID': id, 'Rooms_Deleted': removed['affectedRows']}
 
 @router.get('/hotels/{id}/members')
@@ -152,10 +155,11 @@ def update_room(id: int, body: dict = Body(...), user=Depends(permit('room:updat
     return room_detail(db, id)
 
 @router.delete('/rooms/{id}')
-def delete_room(id: int, user=Depends(permit('room:delete:owned', 'room:delete:any')), db=Depends(get_db, scope="function")):
+def delete_room(id: int, request: Request, user=Depends(permit('room:delete:owned', 'room:delete:any')), db=Depends(get_db, scope="function")):
     row = existing(db, 'Room', id)
     hotel_guard(db, user, row['Hotel_ID'], manager=True)
     db.query('DELETE FROM Room WHERE Room_ID = ?', [id])
+    audit(db, request, 'delete_room', user, str(id))
     return {'message': 'Room deleted successfully', 'Room_ID': str(id)}
 
 @router.get('/guests/check-username')
@@ -203,7 +207,7 @@ def person_values(body, allowed):
     name = body.get('Full_Name') or ' '.join(str(body.get(k) or '') for k in ('First_Name', 'Last_Name')).strip()
     if name:
         values['Full_Name'] = name
-    if values.get('Username'):
+    if isinstance(values.get('Username'), str):
         values['Username'] = values['Username'].strip()
     return values
 
@@ -226,9 +230,14 @@ def create_guest(body: dict = Body(...), db=Depends(get_db, scope="function")):
     values = {'Email': None, 'Address': None, 'Nationality': 'Bangladeshi', 'Username': None, **person_values(body, GUEST_FIELDS)}
     if not all(values.get(k) for k in ('Full_Name', 'Phone_Number', 'Identification_Number')):
         fail(400, 'Full Name, Phone Number, and National ID / Passport are required')
+    validate_password(body.get('Password'))
+    for key, value in values.items():
+        if value is not None and (not isinstance(value, str) or not 1 <= len(value.strip()) <= 255):
+            fail(400, f'Invalid {key}')
     validate_guest_unique(db, values)
-    values['Password'] = hash_password(body.get('Password') or 'password')
+    values['Password'] = hash_password(body['Password'])
     ident = db.insert('Guest', values)
+    account(db, 'Guest', ident, 'User')
     return named(db.one(query('getGuestById'), [ident]))
 
 @router.put('/guests/{id}')
@@ -239,9 +248,12 @@ def update_guest(id: int, body: dict = Body(...), user=Depends(permit('guest:upd
     return named(db.one(query('getGuestById'), [id]))
 
 @router.delete('/guests/{id}')
-def delete_guest(id: int, user=Depends(permit('guest:delete:any')), db=Depends(get_db, scope="function")):
+def delete_guest(id: int, request: Request, user=Depends(permit('guest:delete:any')), db=Depends(get_db, scope="function")):
     existing(db, 'Guest', id)
     db.query('DELETE FROM Guest WHERE Guest_ID = ?', [id])
+    db.query("DELETE FROM User_Account WHERE User_Type = ? AND User_Ref_ID = ?", ['Guest', id])
+    revoke_all(db, 'Guest', id)
+    audit(db, request, 'delete_account', user, f'Guest:{id}')
     return {'message': 'Guest deleted successfully', 'Guest_ID': str(id)}
 
 @router.get('/employees')
@@ -250,8 +262,8 @@ def employees(user=Depends(permit('employee:read:all')), db=Depends(get_db, scop
 
 @router.get('/employees/{id}')
 def employee(id: int, user=Depends(current_user), db=Depends(get_db, scope="function")):
-    if user_type(user) == 'Guest':
-        fail(403, 'Staff access required')
+    if user['role'] == 'User' and (user_type(user) != 'Employee' or user['id'] != id):
+        fail(404, 'Employee not found')
     row = db.one(query('getEmployeeById'), [id])
     if not row:
         fail(404, 'Employee not found')
@@ -262,40 +274,52 @@ def create_employee(body: dict = Body(...), user=Depends(permit('employee:create
     values = {'Salary': 0, 'Joining_Date': date.today(), 'Employment_Status': 'Active', 'Phone_Number': None, 'Email': None, 'Username': None, **person_values(body, EMPLOYEE_FIELDS)}
     if not values.get('Full_Name') or not values.get('Hotel_ID'):
         fail(400, 'Full Name and Hotel assignment are required')
-    values['Role'] = values.get('Role') or values.get('Designation') or 'Receptionist'
+    values['Role'] = values.get('Role') or 'User'
     if values['Role'] == 'Admin' and user['role'] != 'Admin':
         fail(403, 'Only an admin can assign the Admin role')
     values['Designation'] = values.get('Designation') or values['Role']
-    values['Password'] = hash_password(body.get('Password') or 'admin123')
-    return named(db.one(query('getEmployeeById'), [db.insert('Employee', values)]))
+    if values['Role'] not in ('Admin', 'User'):
+        fail(400, 'Invalid staff role')
+    validate_password(body.get('Password'))
+    values['Password'] = hash_password(body['Password'])
+    ident = db.insert('Employee', values)
+    account(db, 'Employee', ident, values['Role'])
+    return named(db.one(query('getEmployeeById'), [ident]))
 
 @router.put('/employees/{id}')
-def update_employee(id: int, body: dict = Body(...), user=Depends(permit('employee:update:any')), db=Depends(get_db, scope="function")):
+def update_employee(id: int, request: Request, body: dict = Body(...), user=Depends(permit('employee:update:any')), db=Depends(get_db, scope="function")):
     row = existing(db, 'Employee', id)
-    if body.get('Role') and body['Role'] != row['Role']:
-        if user['role'] != 'Admin' or int(user['id']) == id:
+    if body.get('Role') and body['Role'] != row['Role'] and body['Role'] != account(db, 'Employee', id)['Role']:
+        if user['role'] != 'Admin' or (user_type(user) == 'Employee' and user['id'] == id):
             fail(403, 'Only an admin can change another employee\'s role')
-        account(db, 'Employee', id, body['Role'])
-        db.query('UPDATE User_Account SET Role = ? WHERE User_Type = ? AND User_Ref_ID = ?', [body['Role'], 'Employee', id])
+        if body['Role'] not in ('Admin', 'User'):
+            fail(400, 'Invalid staff role')
+        set_role('employee', id, request, {'role': body['Role']}, user, db)
         revoke_all(db, 'Employee', id)
     values = {k: v for k, v in person_values(body, EMPLOYEE_FIELDS).items() if v is not None}
     if body.get('Password'):
+        if user['role'] != 'Admin' or (account(db, 'Employee', id)['Role'] == 'Admin'):
+            fail(403, 'Use the profile password change form for admin accounts')
+        validate_password(body['Password'])
         values['Password'] = hash_password(body['Password'])
         revoke_all(db, 'Employee', id)
     db.update('Employee', 'Employee_ID', id, values)
     return named(db.one(query('getEmployeeById'), [id]))
 
 @router.delete('/employees/{id}')
-def delete_employee(id: int, user=Depends(permit('employee:delete:any')), db=Depends(get_db, scope="function")):
+def delete_employee(id: int, request: Request, user=Depends(permit('employee:delete:any')), db=Depends(get_db, scope="function")):
     existing(db, 'Employee', id)
     revoke_all(db, 'Employee', id)
     db.query('DELETE FROM Employee WHERE Employee_ID = ?', [id])
+    db.query("DELETE FROM User_Account WHERE User_Type = ? AND User_Ref_ID = ?", ['Employee', id])
+    revoke_all(db, 'Employee', id)
+    audit(db, request, 'delete_account', user, f'Employee:{id}')
     return {'message': 'Employee deleted successfully', 'Employee_ID': str(id)}
 
 @router.get('/reservations')
 def reservations(request: Request, user=Depends(permit('reservation:read:own', 'reservation:read:all')), db=Depends(get_db, scope="function")):
     sql, params = query('getAllReservations'), []
-    if user_type(user) == 'Guest':
+    if user['role'] == 'User':
         sql += ' AND r.Guest_ID = ?'
         params.append(user['id'])
     for key, column in [('status', 'r.Reservation_Status'), ('guestId', 'r.Guest_ID'), ('hotelId', 'rm.Hotel_ID')]:
@@ -317,6 +341,11 @@ def create_reservation(body: dict = Body(...), user=Depends(permit('reservation:
     if not all(body.get(k) for k in ('Guest_ID', 'Room_ID', 'Check_In_Date', 'Check_Out_Date')):
         fail(400, 'Guest, Room, Check In, and Check Out dates are required')
     own(user, body['Guest_ID'], 'Guest not found')
+    group_id = body.get('Group_ID')
+    if group_id is not None:
+        if user_type(user) != 'Guest' or user['role'] != 'User' or type(group_id) is not int or group_id < 1:
+            fail(400, 'Invalid booking group')
+        group_guard(db, user, group_id, 'create', lock=True)
     try:
         start, end = (date.fromisoformat(body[k][:10]) for k in ('Check_In_Date', 'Check_Out_Date'))
         if end <= start:
@@ -333,13 +362,32 @@ def create_reservation(body: dict = Body(...), user=Depends(permit('reservation:
       'Booking_Date': date.today(), 'Check_In_Date': start, 'Check_Out_Date': end,
       'Reservation_Status': 'Confirmed', 'Number_of_Guests': body.get('Number_of_Guests') or 1})
     db.update('Room', 'Room_ID', body['Room_ID'], {'Availability_Status': 'Reserved'})
+    if group_id is not None:
+        db.insert('Shared_Reservation', {'Reservation_ID': ident, 'Group_ID': group_id})
     return named(db.one(query('getReservationById'), [ident]))
 
 @router.put('/reservations/{id}')
 def update_reservation(id: int, body: dict = Body(...), user=Depends(permit('reservation:update:own', 'reservation:update:any')), db=Depends(get_db, scope="function")):
     row = existing(db, 'Reservation', id)
-    own(user, row['Guest_ID'], 'Reservation not found')
+    if user['role'] == 'User':
+        sharing = db.one('SELECT Group_ID FROM Shared_Reservation WHERE Reservation_ID = ?', [id])
+        if sharing:
+            group_guard(db, user, sharing['Group_ID'], 'update', lock=True)
+        else:
+            own(user, row['Guest_ID'], 'Reservation not found')
     values = {k: v for k, v in fields(body, 'Reservation_Status Check_In_Date Check_Out_Date Number_of_Guests').items() if v is not None}
+    if user['role'] == 'User' and values.get('Reservation_Status'):
+        if values['Reservation_Status'] != 'Cancelled':
+            fail(403, 'Guests can only cancel reservations')
+        if row['Reservation_Status'] not in ('Pending', 'Confirmed'):
+            fail(409, 'Only pending or confirmed reservations can be cancelled')
+    try:
+        start = date.fromisoformat(str(values.get('Check_In_Date', row['Check_In_Date'])))
+        end = date.fromisoformat(str(values.get('Check_Out_Date', row['Check_Out_Date'])))
+        if end <= start or ('Number_of_Guests' in values and (type(values['Number_of_Guests']) is not int or values['Number_of_Guests'] < 1)):
+            raise ValueError()
+    except ValueError:
+        fail(400, 'Check-out must follow check-in and guest count must be positive')
     db.update('Reservation', 'Reservation_ID', id, values)
     state = values.get('Reservation_Status')
     if state in ('Checked In', 'Checked Out', 'Cancelled'):
@@ -347,11 +395,21 @@ def update_reservation(id: int, body: dict = Body(...), user=Depends(permit('res
     return named(db.one(query('getReservationById'), [id]))
 
 @router.delete('/reservations/{id}')
-def delete_reservation(id: int, user=Depends(permit('reservation:delete:own', 'reservation:delete:any')), db=Depends(get_db, scope="function")):
+def delete_reservation(id: int, request: Request, user=Depends(permit('reservation:delete:own', 'reservation:delete:any')), db=Depends(get_db, scope="function")):
     row = existing(db, 'Reservation', id)
-    own(user, row['Guest_ID'], 'Reservation not found')
+    if user['role'] == 'User':
+        sharing = db.one('SELECT Group_ID FROM Shared_Reservation WHERE Reservation_ID = ?', [id])
+        if sharing:
+            group_guard(db, user, sharing['Group_ID'], 'manage', lock=True)
+        else:
+            own(user, row['Guest_ID'], 'Reservation not found')
     db.query('DELETE FROM Reservation WHERE Reservation_ID = ?', [id])
-    db.update('Room', 'Room_ID', row['Room_ID'], {'Availability_Status': 'Available'})
+    audit(db, request, 'delete_reservation', user, str(id))
+    if row['Reservation_Status'] in ('Confirmed', 'Checked In'):
+        db.query('''UPDATE Room SET Availability_Status = 'Available' WHERE Room_ID = ?
+            AND Availability_Status IN ('Occupied', 'Reserved') AND NOT EXISTS (
+                SELECT 1 FROM Reservation WHERE Room_ID = ? AND Reservation_Status IN ('Confirmed', 'Checked In'))''',
+            [row['Room_ID'], row['Room_ID']])
     return {'message': 'Reservation deleted successfully', 'Reservation_ID': str(id)}
 
 @router.get('/services')
@@ -374,15 +432,16 @@ def update_service(id: int, body: dict = Body(...), user=Depends(permit('service
     return service(existing(db, 'Service', id))
 
 @router.delete('/services/{id}')
-def delete_service(id: int, user=Depends(permit('service:delete')), db=Depends(get_db, scope="function")):
+def delete_service(id: int, request: Request, user=Depends(permit('service:delete')), db=Depends(get_db, scope="function")):
     existing(db, 'Service', id)
     db.query('DELETE FROM Service WHERE Service_ID = ?', [id])
+    audit(db, request, 'delete_service', user, str(id))
     return {'message': 'Service deleted successfully', 'Service_ID': str(id)}
 
 @router.get('/services/records')
 def service_records(request: Request, user=Depends(permit('service:read')), db=Depends(get_db, scope="function")):
     sql, params = query('getGuestServiceRecords'), []
-    guest_id = user['id'] if user_type(user) == 'Guest' else request.query_params.get('guestId')
+    guest_id = user['id'] if user['role'] == 'User' else request.query_params.get('guestId')
     if guest_id:
         sql += ' WHERE sr.Guest_ID = ?'
         params.append(guest_id)
@@ -413,7 +472,7 @@ def assign_service(body: dict = Body(...), user=Depends(permit('service:assign')
 @router.get('/bills')
 def bills(user=Depends(permit('bill:read:own', 'bill:read:all')), db=Depends(get_db, scope="function")):
     sql, params = query('getAllBills'), []
-    if user_type(user) == 'Guest':
+    if user['role'] == 'User':
         sql += ' AND r.Guest_ID = ?'
         params.append(user['id'])
     return [bill(r) for r in db.query(sql + ' ORDER BY b.Bill_ID DESC', params)]
@@ -482,7 +541,7 @@ def occupancy(user=Depends(permit('report:read:basic')), db=Depends(get_db, scop
 
 @router.get('/users/me/permissions')
 def my_permissions(user=Depends(current_user)):
-    return {'user': {'id': user['id'], 'type': user_type(user)}, 'role': user['role'], 'banned': False, 'permissions': ROLES.get(user['role'], [])}
+    return {'user': {'id': user['id'], 'type': user_type(user)}, 'role': user['role'], 'banned': False, 'permissions': permissions_for(user)}
 
 @router.get('/users')
 def users(user=Depends(permit('user:read:all')), db=Depends(get_db, scope="function")):
@@ -498,22 +557,31 @@ def target(type, id, db):
         fail(400, 'Invalid user type')
     typ = 'Guest' if type == 'guest' else 'Employee'
     row = existing(db, typ, id)
-    return typ, account(db, typ, id, 'Guest' if typ == 'Guest' else row.get('Role') or 'Receptionist')
+    account(db, typ, id, 'Admin' if typ == 'Employee' and row.get('Role') == 'Admin' else 'User')
+    return typ, db.one('SELECT * FROM User_Account WHERE User_Type = ? AND User_Ref_ID = ? FOR UPDATE', [typ, id])
 
 @router.put('/users/{type}/{id}/role')
-def set_role(type: str, id: int, body: dict = Body(...), user=Depends(permit('user:set:role')), db=Depends(get_db, scope="function")):
+def set_role(type: str, id: int, request: Request, body: dict = Body(...), user=Depends(permit('user:set:role')), db=Depends(get_db, scope="function")):
     role = body.get('role')
-    if role not in ROLES:
-        fail(400, 'Invalid role. Valid roles: Guest, Receptionist, Manager, Admin')
-    typ, _ = target(type, id, db)
+    if not isinstance(role, str) or role not in ROLES:
+        fail(400, 'Valid roles are User and Admin')
+    typ, a = target(type, id, db)
+    if a['Banned'] and role == 'Admin':
+        fail(400, 'Unban this account before assigning the admin role')
     if typ == user_type(user) and int(user['id']) == id:
         fail(403, 'You cannot change your own role')
     db.query('UPDATE User_Account SET Role = ? WHERE User_Type = ? AND User_Ref_ID = ?', [role, typ, id])
     revoke_all(db, typ, id)
+    if typ == 'Employee':
+        db.update('Employee', 'Employee_ID', id, {'Role': role})
+    audit(db, request, 'role_change', user, f'{typ}:{id} -> {role}')
     return {'message': f'Role updated to {role}'}
 
 @router.post('/users/{type}/{id}/ban')
-def ban_user(type: str, id: int, body: dict = Body(default={}), user=Depends(permit('user:ban')), db=Depends(get_db, scope="function")):
+def ban_user(type: str, id: int, request: Request, body: dict = Body(default={}), user=Depends(permit('user:ban')), db=Depends(get_db, scope="function")):
+    reason = body.get('reason')
+    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 200:
+        fail(400, 'A reason of 1-200 characters is required')
     typ, a = target(type, id, db)
     if a['Role'] == 'Admin':
         fail(403, 'An admin cannot ban another admin')
@@ -521,12 +589,17 @@ def ban_user(type: str, id: int, body: dict = Body(default={}), user=Depends(per
         fail(409, 'User is already banned')
     db.query('UPDATE User_Account SET Banned = 1, Banned_At = NOW(), Ban_Reason = ?, Banned_By = ? WHERE User_Type = ? AND User_Ref_ID = ?', [body.get('reason'), user['id'], typ, id])
     revoke_all(db, typ, id)
+    audit(db, request, 'ban', user, f'{typ}:{id} {reason}')
     return {'message': 'User banned'}
 
 @router.post('/users/{type}/{id}/unban')
-def unban_user(type: str, id: int, user=Depends(permit('user:unban')), db=Depends(get_db, scope="function")):
+def unban_user(type: str, id: int, request: Request, user=Depends(permit('user:unban')), db=Depends(get_db, scope="function"), body: dict = Body(default={})):
     typ, a = target(type, id, db)
     if not a['Banned']:
         fail(409, 'User is not banned')
     db.query('UPDATE User_Account SET Banned = 0, Banned_At = NULL, Ban_Reason = NULL, Banned_By = NULL WHERE User_Type = ? AND User_Ref_ID = ?', [typ, id])
+    reason = body.get('reason', 'Account restored')
+    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 200:
+        fail(400, 'A reason of 1-200 characters is required')
+    audit(db, request, 'unban', user, f'{typ}:{id} {reason}')
     return {'message': 'User unbanned'}

@@ -1,5 +1,5 @@
 {
-  "Guest": [
+  "User": [
     "profile:read:self",
     "profile:update:self",
     "reservation:read:own",
@@ -9,56 +9,8 @@
     "bill:read:own",
     "service:read",
     "session:read:self",
-    "session:revoke:self"
-  ],
-  "Receptionist": [
-    "profile:read:self",
-    "profile:update:self",
-    "guest:read:all",
-    "guest:update:any",
-    "room:read:all",
-    "room:update:owned",
-    "reservation:read:all",
-    "reservation:create:any",
-    "reservation:update:any",
-    "bill:read:all",
-    "bill:create",
-    "bill:update",
-    "service:read",
-    "service:assign",
-    "report:read:basic",
-    "session:read:self",
-    "session:revoke:self"
-  ],
-  "Manager": [
-    "profile:read:self",
-    "profile:update:self",
-    "guest:read:all",
-    "guest:update:any",
-    "employee:read:all",
-    "employee:create",
-    "employee:update:any",
-    "hotel:create",
-    "hotel:read:members",
-    "room:read:all",
-    "room:create",
-    "room:update:owned",
-    "room:update:any",
-    "room:delete:owned",
-    "reservation:read:all",
-    "reservation:create:any",
-    "reservation:update:any",
-    "bill:read:all",
-    "bill:create",
-    "bill:update",
-    "service:read",
-    "service:create",
-    "service:update",
-    "service:assign",
-    "report:read:basic",
-    "report:read:salary",
-    "session:read:self",
-    "session:revoke:self"
+    "session:revoke:self",
+    "booking-group:use"
   ],
   "Admin": [
     "profile:read:self",
@@ -105,6 +57,11 @@
     "user:ban",
     "user:unban",
     "session:read:self",
-    "session:revoke:self"
+    "session:revoke:self",
+    "admin:overview",
+    "admin:audit",
+    "admin:content",
+    "admin:sessions",
+    "admin:export"
   ]
 }

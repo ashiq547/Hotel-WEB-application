@@ -1,6 +1,7 @@
-export type UserRole = 'Admin' | 'Receptionist' | 'Manager' | 'Guest';
+export type UserRole = 'Admin' | 'User';
 
 export interface User {
+  type?: 'Guest' | 'Employee';
   id: number;
   username: string;
   role: UserRole;

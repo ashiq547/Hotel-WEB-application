@@ -41,7 +41,7 @@ class Database:
                 host=os.getenv('DB_HOST', 'localhost'), port=int(os.getenv('DB_PORT', '3306')),
                 user=os.getenv('DB_USER', 'root'), password=os.getenv('DB_PASSWORD', ''),
                 database=os.getenv('DB_NAME', 'Hotel_Management_System'), charset='utf8mb4',
-                cursorclass=pymysql.cursors.DictCursor, autocommit=False)
+                cursorclass=pymysql.cursors.DictCursor, autocommit=False, init_command="SET time_zone = '+00:00'")
         return self.connection
 
     def query(self, sql, params=()):
@@ -68,6 +68,8 @@ class Database:
 def get_db():
     db = Database()
     try:
+        from schema import ensure_schema
+        ensure_schema(db)
         yield db
         if db.connection:
             db.connection.commit()

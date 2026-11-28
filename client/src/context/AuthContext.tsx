@@ -1,6 +1,6 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { User, UserRole } from '../types';
-import api, { clearSession as clearStoredSession } from '../services/api';
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { User } from '../types';
+import api, { clearSession, refreshSession, storeSession } from '../services/api';
 
 interface AuthContextType {
   user: User | null;
@@ -13,7 +13,6 @@ interface AuthContextType {
   guestLogin: (emailOrUsername: string, password: string) => Promise<void>;
   setSession: (token: string, user: User) => void;
   logout: () => Promise<void>;
-  switchRole: (role: UserRole) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -24,64 +23,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [loading, setLoading] = useState<boolean>(true);
   const [restored, setRestored] = useState<boolean>(false);
 
-  const resetState = useCallback(() => {
-    clearStoredSession();
-    setToken(null);
-    setUser(null);
-  }, []);
-
-  // Restore the session on mount by calling /auth/refresh (httpOnly cookie).
-  // While this runs, `loading` is true so protected pages don't flash guest content.
   useEffect(() => {
     let cancelled = false;
-
-    const restore = async () => {
-      // Optimistically show a remembered user name while restoring, but keep
-      // `loading` true so route guards hold back protected content.
-      const savedUser = localStorage.getItem('hms_user');
-      if (savedUser) {
-        try { setUser(JSON.parse(savedUser)); } catch { /* ignore */ }
-      }
-
-      try {
-        const res = await api.post('/auth/refresh', {}, { _skipAuthRefresh: true } as any);
-        if (cancelled) return;
-        const { token: newToken, user: sessionUser } = res.data;
-        if (newToken) {
-          localStorage.setItem('hms_token', newToken);
-          localStorage.setItem('hms_user', JSON.stringify(sessionUser));
-          setToken(newToken);
-          setUser(sessionUser);
-        } else {
-          resetState();
-        }
-      } catch {
-        if (!cancelled) resetState();
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-          setRestored(true);
-        }
-      }
+    const onExpired = () => { setToken(null); setUser(null); };
+    const onSession = (event: Event) => {
+      const { token, user } = (event as CustomEvent<{ token: string; user: User }>).detail;
+      setToken(token);
+      setUser(user);
     };
-
-    restore();
-    return () => { cancelled = true; };
-  }, [resetState]);
-
-  // The API layer broadcasts when a 401 finally kills the session.
-  useEffect(() => {
-    const onExpired = () => resetState();
     window.addEventListener('hms:session-expired', onExpired);
-    return () => window.removeEventListener('hms:session-expired', onExpired);
-  }, [resetState]);
+    window.addEventListener('hms:session', onSession);
+    refreshSession().then(session => {
+      if (!cancelled) storeSession(session.token, session.user);
+    }).catch(() => {
+      if (!cancelled) clearSession();
+    }).finally(() => {
+      if (!cancelled) { setLoading(false); setRestored(true); }
+    });
+    return () => {
+      cancelled = true;
+      window.removeEventListener('hms:session-expired', onExpired);
+      window.removeEventListener('hms:session', onSession);
+    };
+  }, []);
 
-  const setSession = (newToken: string, newUser: User) => {
-    localStorage.setItem('hms_token', newToken);
-    localStorage.setItem('hms_user', JSON.stringify(newUser));
-    setToken(newToken);
-    setUser(newUser);
-  };
+  const setSession = storeSession;
 
   const login = async (username: string, password?: string) => {
     try {
@@ -107,26 +73,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  // Real logout: ask the server to revoke the refresh session (invalidates it server-side),
-  // then clear local state.
   const logout = async () => {
-    try {
-      await api.post('/auth/logout', {}, { _skipAuthRefresh: true } as any);
-    } catch {
-      // Even if the request fails, clear the local session.
-    }
-    resetState();
-  };
-
-  const switchRole = (newRole: UserRole) => {
-    if (!user) return;
-    const updatedUser: User = { ...user, role: newRole };
-    setUser(updatedUser);
-    localStorage.setItem('hms_user', JSON.stringify(updatedUser));
+    await api.post('/auth/logout');
+    clearSession();
   };
 
   return (
-    <AuthContext.Provider value={{ user, token, loading, restored, login, guestLogin, setSession, logout, switchRole }}>
+    <AuthContext.Provider value={{ user, token, loading, restored, login, guestLogin, setSession, logout }}>
       {children}
     </AuthContext.Provider>
   );

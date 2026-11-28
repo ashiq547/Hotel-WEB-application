@@ -40,3 +40,6 @@ Thumbs.db
 __pycache__/
 *.py[cod]
 .pytest_cache/
+
+tmp-login-*.json
+/.vercel/

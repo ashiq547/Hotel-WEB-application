@@ -19,7 +19,7 @@ export const EmployeesPage: React.FC = () => {
     First_Name: '',
     Last_Name: '',
     Username: '',
-    Role: 'Receptionist' as UserRole,
+    Role: 'User' as UserRole,
     Phone_Number: '',
     Email: '',
     Password: '',
@@ -61,7 +61,7 @@ export const EmployeesPage: React.FC = () => {
       First_Name: '',
       Last_Name: '',
       Username: '',
-      Role: 'Receptionist',
+      Role: 'User',
       Phone_Number: '',
       Email: '',
       Password: '',
@@ -82,7 +82,7 @@ export const EmployeesPage: React.FC = () => {
       First_Name: emp.First_Name || '',
       Last_Name: emp.Last_Name || '',
       Username: emp.Username || '',
-      Role: (emp.Role as UserRole) || 'Receptionist',
+      Role: emp.Role === 'Admin' ? 'Admin' : 'User',
       Phone_Number: emp.Phone_Number || '',
       Email: emp.Email || '',
       Password: '',
@@ -135,7 +135,7 @@ export const EmployeesPage: React.FC = () => {
         return 'bg-purple-100 text-purple-800 dark:bg-purple-950 dark:text-purple-300 border-purple-300 font-bold';
       case 'Manager':
         return 'bg-blue-100 text-blue-800 dark:bg-blue-950 dark:text-blue-300 border-blue-300 font-bold';
-      case 'Receptionist':
+      case 'User':
       default:
         return 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-300 font-bold';
     }
@@ -154,7 +154,7 @@ export const EmployeesPage: React.FC = () => {
     }
   };
 
-  const canEdit = user?.role === 'Admin' || user?.role === 'Manager';
+  const canEdit = user?.role === 'Admin';
 
   return (
     <div className="space-y-6">
@@ -165,7 +165,7 @@ export const EmployeesPage: React.FC = () => {
             Employee & Personnel Directory
           </h1>
           <p className="text-xs text-acc-500 font-mono">
-            Staff Account Management with System Access Roles (Admin, Receptionist, Manager)
+            Staff Account Management with User and Admin access
           </p>
         </div>
 
@@ -188,7 +188,7 @@ export const EmployeesPage: React.FC = () => {
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search employees by name, role (Admin, Receptionist, Manager), or hotel..."
+            placeholder="Search employees by name, role, or hotel..."
             className="w-full pl-9 pr-3 py-1.5 bg-acc-50 dark:bg-acc-800 border border-acc-200 dark:border-acc-700 rounded-xl text-xs focus:outline-none font-mono"
           />
         </div>
@@ -228,8 +228,8 @@ export const EmployeesPage: React.FC = () => {
                       {e.Username && <div className="text-[10px] text-acc-500 font-mono">User: @{e.Username}</div>}
                     </td>
                     <td className="p-3">
-                      <span className={`badge-pill border ${getRoleBadge(e.Role || 'Receptionist')}`}>
-                        {e.Role || 'Receptionist'}
+                      <span className={`badge-pill border ${getRoleBadge(e.Role === 'Admin' ? 'Admin' : 'User')}`}>
+                        {e.Role === 'Admin' ? 'Admin' : 'User'}
                       </span>
                     </td>
                     <td className="p-3 font-sans text-acc-800 dark:text-acc-300">{e.Designation}</td>
@@ -293,9 +293,8 @@ export const EmployeesPage: React.FC = () => {
                   onChange={(e) => setFormData({ ...formData, Role: e.target.value as UserRole })}
                   className="w-full px-3 py-2 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded-xl font-mono font-bold"
                 >
-                  <option value="Admin">Admin (Full Control & System Administration)</option>
-                  <option value="Receptionist">Receptionist (Bookings, Check-In & Guest Billing)</option>
-                  <option value="Manager">Manager (Reports, Audits & Branch Operations)</option>
+                  <option value="User">User</option>
+                    <option value="Admin">Admin (Full Control & System Administration)</option>
                 </select>
               </div>
 

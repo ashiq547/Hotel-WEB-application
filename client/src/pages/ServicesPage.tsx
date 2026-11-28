@@ -89,7 +89,7 @@ export const ServicesPage: React.FC = () => {
     }
   };
 
-  const canEdit = user?.role === 'Admin' || user?.role === 'Manager' || user?.role === 'Receptionist';
+  const canEdit = user?.role === 'Admin';
 
   return (
     <div className="space-y-6">

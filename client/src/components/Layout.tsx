@@ -7,15 +7,17 @@ import { Footer } from './Footer';
 
 export const Layout: React.FC = () => {
   const location = useLocation();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
 
   // Public customer routes where sidebar is omitted for guests
   const isPublicGuestRoute = location.pathname === '/' || location.pathname === '/register' || location.pathname === '/login';
   
   // Staff users (Admin, Manager, Receptionist) see sidebar on all management pages including /hotels
-  const isStaffRole = user && (user.role === 'Admin' || user.role === 'Manager' || user.role === 'Receptionist');
+  const isStaffRole = user && (user.role === 'Admin');
   const showSidebar = isStaffRole && !isPublicGuestRoute;
   const showFooter = !showSidebar;
+
+  if (loading) return <div role="status" className="grid min-h-screen place-items-center">Restoring session?</div>;
 
   return (
     <div className="min-h-screen bg-acc-50 dark:bg-acc-950 flex flex-col font-sans">

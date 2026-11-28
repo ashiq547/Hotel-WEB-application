@@ -20,8 +20,8 @@ The application features **13 dedicated pages** categorized into Public Customer
 | :--- | :--- | :--- |
 | **`/`** | [`HomePage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/HomePage.tsx) | **Landing & Search Portal**: Hero banner with destination selector (Dhaka, Cox's Bazar, Sylhet, Chittagong, Rangamati, Sreemangal), check-in date picker, featured hotel carousel, customer reviews, and hotel amenity highlights. |
 | **`/register`** | [`RegisterPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/RegisterPage.tsx) | **Guest Self-Registration**: Customer signup form requiring Full Name, Username, Password (with live match validation), Phone Number, Email, Address, Nationality, and NID / Passport Number. Automatically logs in newly registered guests and routes to `/guest-dashboard`. |
-| **`/guest-login`** | [`GuestLoginPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/GuestLoginPage.tsx) | **Customer Sign-In**: Dedicated guest portal sign-in page supporting authentication via Email / Username / Phone Number and Password or Identification Number. |
-| **`/login`** | [`LoginPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/LoginPage.tsx) | **Staff Portal Sign-In**: Operations login page for hotel staff using assigned staff username & password (`admin` / `admin123`). |
+| **`/guest-login`** | [`GuestLoginPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/GuestLoginPage.tsx) | **Customer Sign-In**: Dedicated guest portal sign-in page supporting authentication via Email / Username / Phone Number and password. |
+| **`/login`** | [`LoginPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/LoginPage.tsx) | **Staff Portal Sign-In**: Operations login page for hotel staff using assigned staff username & password. |
 | **`/hotels`** | [`HotelsPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/HotelsPage.tsx) | **Hotel Branch Directory**: Explore hotel branches across Bangladesh with city filters, star rating badges, image cards, and direct room booking triggers (`GuestBookingModal` for guests; staff are taken to Room Inventory). Admins and Managers can add/edit branches; Admins can delete a branch (its rooms are removed with it) unless it still has assigned employees or reservation history. |
 | **`/rooms`** | [`RoomsPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/RoomsPage.tsx) | **Room Showcase & Inventory**: View available rooms with regular nightly rates, crossed-out discounted sale rates (BDT ৳), capacity badges, availability status indicators (`Available`, `Reserved`, `Occupied`, `Maintenance`), and admin room creation modal. |
 
@@ -42,7 +42,7 @@ The application features **13 dedicated pages** categorized into Public Customer
 | **`/dashboard`** | [`DashboardPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/DashboardPage.tsx) | **Operations Control Dashboard**: Real-time staff analytics dashboard displaying Total Hotels, Available Rooms, Occupied Rooms, Active Reservations, Today's & Monthly Revenue (BDT ৳), Occupancy Rate %, revenue trend charts, and room type distribution charts. |
 | **`/services`** | [`ServicesPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/ServicesPage.tsx) | **Hotel Service Desk**: Catalog of hotel services (Express Laundry, Luxury Spa, Airport Transfer, Gourmet Room Service) with price management and a service assignment modal for ordering services to active guest stays. |
 | **`/billing`** | [`BillingPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/BillingPage.tsx) | **Billing & Invoices**: Master billing ledger displaying invoice numbers, room charges, service charges, taxes, discounts, final BDT totals, payment status (`Paid`, `Pending`, `Cancelled`), and printable invoice view. |
-| **`/employees`** | [`EmployeesPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/EmployeesPage.tsx) | **Employee HR Management**: Staff directory for managing hotel personnel with System Access Roles (`Admin`, `Receptionist`, `Manager`), username credentials, password setup, salary (BDT ৳), joining date, employment status (`Active`, `Inactive`, `On Leave`), and add/edit employee modals. |
+| **`/employees`** | [`EmployeesPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/EmployeesPage.tsx) | **Employee HR Management**: Staff directory for managing hotel personnel with System Access Roles (`User`, `Admin`), username credentials, password setup, salary (BDT ৳), joining date, employment status (`Active`, `Inactive`, `On Leave`), and add/edit employee modals. |
 | **`/reports`** | [`ReportsPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/ReportsPage.tsx) | **System Analytics & Reports**: Tabbed report suite providing data insights on Highest-Spending Guests, Upcoming Check-Ins, Hotel Occupancy %, and Employee Salary Expenses. |
 | **`/settings`** | [`SettingsPage.tsx`](file:///f:/Repository/Hotel-Management-Database-System/client/src/pages/SettingsPage.tsx) | **System Settings**: Configuration page for tax rates, default currency (BDT ৳), stay policies, notification preferences, and database connectivity health status. |
 
@@ -99,11 +99,12 @@ DB_USER=root
 DB_PASSWORD=
 DB_NAME=Hotel_Management_System
 JWT_SECRET=replace_with_a_long_random_secret
+PEPPER=replace_with_a_different_long_random_secret
 PEPPER=replace_with_a_separate_random_secret
 ```
 
 ### 4. Initialize an Empty Database & Seed Sample Data
-Ensure MySQL is running. Existing installations can reuse their current database and `server/.env` unchanged, including `JWT_SECRET` and `PEPPER` so passwords and tokens remain valid. For a new, empty database, run:
+Ensure MySQL is running. Existing databases can be reused. Set persistent values for `JWT_SECRET` and `PEPPER`. Set `LEGACY_PEPPER` to the original pepper if it differs. Existing bcrypt credentials upgrade when the account signs in. Accounts with legacy plaintext credentials need a password reset before use. For a new, empty database, run:
 ```bash
 npm run db:init
 ```
@@ -126,12 +127,12 @@ On Windows, create the environment with `py -m venv server/.venv`, then install 
 ### 👤 Customer Guest Account
 - **Access Route**: `/guest-login`
 - **Username / Phone / Email**: `tanvir` or `+8801700112233`
-- **Password**: `password`
+- **Password**: the value of `DEMO_GUEST_PASSWORD`
 
 ### 🛡️ Default Staff System Admin Account
 - **Access Route**: `/login`
 - **Admin Username**: `admin`
-- **Admin Password**: `admin123`
+- **Admin Password**: the value of `DEMO_ADMIN_PASSWORD`
 
 ### 👥 Staff User Creation & Role Assignment
 - System administrators can create additional staff accounts via the **Employee Directory (`/employees`)**.
@@ -156,11 +157,17 @@ From the root project directory:
 
 `server/app.py` is the active API entry point. `npm run dev` starts Uvicorn with reload and the React client. To run only the backend, use `npm run start:server`; run its regression suite with `npm run test:server`. Python dependencies are in `server/requirements.txt`.
 
-The `/api` route paths, field names, JWT signatures, bcrypt peppering, refresh cookie, role permissions, and MySQL tables are compatible with the previous backend. Guest ownership is enforced for reservations, service records and account updates. Role changes and bans are read from `User_Account` on each authenticated request.
+The API checks the current account and session on each protected request. Access JWTs expire within 15 minutes. Refresh cookies rotate, and logout, password changes, bans and session revocation invalidate the associated access tokens immediately.
 
-`CORS_ORIGINS` accepts comma-separated frontend origins; `PORT` defaults to 5001. `NODE_ENV=production` requires `JWT_SECRET` and enables secure refresh cookies. Keep the existing `PEPPER` when switching runtimes.
+`CORS_ORIGINS` accepts comma-separated frontend origins; `PORT` defaults to 5001. Production and Vercel previews require `JWT_SECRET` and `PEPPER` and enable secure refresh cookies. Keep the existing `PEPPER` when switching runtimes.
 
 The server is Python-only: FastAPI routes, security helpers, MySQL access, initialization, and tests. Start it directly with `python3 server/run.py --reload`, initialize a new database with `python3 server/run.py --init-db`, or run tests with `python3 server/run.py --test`. No database reset or destructive schema migration is required.
 
-The root Vercel configuration hosts the frontend only. Deploy FastAPI to a Python-capable host and route `/api` to it when deploying the full application.
+Deploy the React frontend from the repository root (or from `client`) and FastAPI from `server` as separate Vercel projects. Both frontend configurations proxy `/api/*` to the backend, so the refresh cookie stays on the frontend domain. Update the rewrite destination if your backend uses a different URL. When deploying through the Vercel CLI from the repository root, select the matching project and pass `--local-config server/vercel.json` for FastAPI or `--local-config client/vercel.json` for the frontend.
+
+Configure the backend's MySQL connection, `CORS_ORIGINS` (the exact frontend origin), and distinct random values of at least 32 characters for `JWT_SECRET` and `PEPPER`. The database account needs permission to create the security tables and add the account creation timestamp on first use. Use an empty demo database and set `DEMO_ADMIN_PASSWORD` and `DEMO_GUEST_PASSWORD` locally before running `python server/run.py --init-db`. Share the demo credentials privately with the instructor.
+
+Sign in at `/login` for the admin account and `/guest-login` for the guest account. The `/users` admin area includes overview counts, account and content moderation, audit activity, security statistics, and CSV exports. Booking groups are at `/booking-groups`. Owners manage membership. Viewers can read shared reservations, creators can also book rooms, editors can also update reservations, and coordinators can also assign reservations to members. Deleting a group removes shared access and leaves the reservations with the guests who booked them.
+
+On a legacy database, existing admins retain Admin access and the other login roles become User. Employee designations remain separate from login roles. Existing sessions must sign in again after deployment.
 # test-p

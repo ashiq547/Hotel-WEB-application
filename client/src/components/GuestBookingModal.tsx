@@ -18,6 +18,7 @@ import {
 interface GuestBookingModalProps {
   isOpen: boolean;
   onClose: () => void;
+  groupId?: number;
   initialHotelId?: number | null;
   onBookingSuccess?: () => void;
 }
@@ -25,6 +26,7 @@ interface GuestBookingModalProps {
 export const GuestBookingModal: React.FC<GuestBookingModalProps> = ({
   isOpen,
   onClose,
+  groupId,
   initialHotelId,
   onBookingSuccess
 }) => {
@@ -139,6 +141,7 @@ export const GuestBookingModal: React.FC<GuestBookingModalProps> = ({
     try {
       const payload = {
         Guest_ID: user.id,
+        Group_ID: groupId,
         Room_ID: selectedRoomId,
         Booking_Date: todayStr,
         Check_In_Date: checkIn,
