@@ -2,9 +2,16 @@
 import os
 from pathlib import Path
 import pymysql
-from dotenv import load_dotenv
+from dotenv import dotenv_values, load_dotenv
 
 load_dotenv(Path(__file__).with_name('.env'))
+
+# Preserve local signing and hashing keys when the environment template is recopied.
+if os.getenv('VERCEL') != '1' and os.getenv('NODE_ENV') != 'production':
+    local_keys = dotenv_values(Path(__file__).with_name('.env.local'))
+    for key in ('JWT_SECRET', 'PEPPER'):
+        if not os.getenv(key) and local_keys.get(key):
+            os.environ[key] = local_keys[key]
 
 def adapt_sql(sql):
     """Adapt unquoted placeholders without altering question marks in SQL literals."""
