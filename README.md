@@ -132,16 +132,16 @@ FastAPI defaults to port `5001`. If you set `PORT` in `server/.env`, Vite forwar
 
 ## Demo accounts
 
-These accounts are configured in the live demo. The deployment owner can find the current passwords in `demo-production-accounts.env.local`, an ignored file that is distributed privately. For an existing local demo, use `demo-local-accounts.env.local`.
+These accounts are configured in the live Vercel demo. This table contains live passwords for private use.
 
-| Account ID | Username | Password entry in the live credentials file | Login role | Sign-in route |
+| Account ID | Username | Password | Login role | Sign-in route |
 | --- | --- | --- | --- | --- |
-| Employee 1 | `admin` | `ADMIN_PASSWORD` | Admin | `/login` |
-| Employee 3 | `admin2` | `ADMIN2_PASSWORD` | Admin | `/login` |
-| Employee 2 | `receptionist` | `RECEPTIONIST_PASSWORD` | User (Receptionist designation) | `/login` |
-| Guest 1 | `tanvir` | `TANVIR_PASSWORD` | User | `/guest-login` |
-| Guest 2 | `nusrat` | `NUSRAT_PASSWORD` | User | `/guest-login` |
-| Guest 3 | `arif` | `ARIF_PASSWORD` | User | `/guest-login` |
+| Employee 1 | `admin` | `@A8303528` | Admin | `/login` |
+| Employee 3 | `admin2` | `@A1345678` | Admin | `/login` |
+| Employee 2 | `receptionist` | `@R4908526` | User (Receptionist designation) | `/login` |
+| Guest 1 | `tanvir` | `@T2954158` | User | `/guest-login` |
+| Guest 2 | `nusrat` | `@N5243063` | User | `/guest-login` |
+| Guest 3 | `arif` | `@G9524493` | User | `/guest-login` |
 
 For a fresh local database, put your chosen passwords in `server/.env` before running the initializer. The following values are examples for a disposable local database.
 
