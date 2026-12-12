@@ -132,16 +132,16 @@ FastAPI defaults to port `5001`. If you set `PORT` in `server/.env`, Vite forwar
 
 ## Demo accounts
 
-These accounts are configured in the live Vercel demo. This table contains live passwords for private use.
+Use the separately supplied credentials for the demo accounts. Keep passwords out of version control.
 
-| Account ID | Username | Password | Login role | Sign-in route |
-| --- | --- | --- | --- | --- |
-| Employee 1 | `admin` | `@A8303528` | Admin | `/login` |
-| Employee 3 | `admin2` | `@A1345678` | Admin | `/login` |
-| Employee 2 | `receptionist` | `@R4908526` | User (Receptionist designation) | `/login` |
-| Guest 1 | `tanvir` | `@T2954158` | User | `/guest-login` |
-| Guest 2 | `nusrat` | `@N5243063` | User | `/guest-login` |
-| Guest 3 | `arif` | `@G9524493` | User | `/guest-login` |
+| Account ID | Username | Login role | Sign-in route |
+| --- | --- | --- | --- |
+| Employee 1 | `admin` | Admin | `/login` |
+| Employee 3 | `admin2` | Admin | `/login` |
+| Employee 2 | `receptionist` | User (Receptionist designation) | `/login` |
+| Guest 1 | `tanvir` | User | `/guest-login` |
+| Guest 2 | `nusrat` | User | `/guest-login` |
+| Guest 3 | `arif` | User | `/guest-login` |
 
 For a fresh local database, put your chosen passwords in `server/.env` before running the initializer. The following values are examples for a disposable local database.
 
@@ -153,6 +153,14 @@ DEMO_GUEST_PASSWORD=LocalGuest2026
 Sign in as `admin` with the value of `DEMO_ADMIN_PASSWORD` or as `tanvir` with the value of `DEMO_GUEST_PASSWORD`.
 
 Admins can create staff accounts under `/employees` and manage account roles under `/users`. The login roles are **User** and **Admin**. Employee designations and hotel membership labels are separate.
+
+### Deployment and persistence checks
+
+Keep the API connected to the same external MySQL database across releases. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in the API environment. Leave `VITE_API_URL` unset when using the same-origin `/api` proxy. For a separate API origin, include the `/api` suffix in the build variable and allow the frontend origin in `CORS_ORIGINS`.
+
+Run `python -m pytest -q` from `server` with the backend virtual environment active. The group workflow test uses a temporary SQLite file and a new connection per request. It substitutes test identities and does not verify deployed logins or MySQL locking.
+
+To check a staging release, create a disposable group as a guest and add another guest as viewer. Rename it and sign out. Restart the API with the same database and sign in as the viewer. Verify the new name is visible and management actions are unavailable. Remove the viewer as owner, reload the viewer session to confirm access is gone, then delete the group and confirm it stays deleted after signing back in.
 
 ### Shared booking demo
 

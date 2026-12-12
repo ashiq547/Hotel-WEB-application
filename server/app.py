@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from auth_api import router as auth_router
 from api import router as operations_router
+from accounts_api import router as accounts_router
 from admin_api import router as admin_router
 from groups import router as groups_router
 
@@ -23,7 +24,7 @@ async def http_error(request: Request, exc: HTTPException):
 
 @app.exception_handler(RequestValidationError)
 async def validation_error(request: Request, exc: RequestValidationError):
-    return JSONResponse({'error': 'Invalid request', 'details': [{'field': error['loc'], 'message': error['msg']} for error in exc.errors()]}, status_code=400)
+    return JSONResponse({'error': 'Invalid request', 'details': [{'field': error['loc'], 'message': error['msg']} for error in exc.errors()]}, status_code=422)
 
 @app.exception_handler(pymysql.MySQLError)
 async def database_error(request: Request, exc: pymysql.MySQLError):
@@ -51,6 +52,7 @@ def health():
 
 app.include_router(auth_router)
 app.include_router(operations_router)
+app.include_router(accounts_router)
 app.include_router(admin_router)
 app.include_router(groups_router)
 

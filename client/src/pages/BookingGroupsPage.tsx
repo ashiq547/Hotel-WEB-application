@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 ﻿import { FormEvent, useEffect, useState } from 'react';
 import { GuestBookingModal } from '../components/GuestBookingModal';
 import { useAuth } from '../context/AuthContext';
@@ -14,6 +15,7 @@ const permissions: Permission[] = ['viewer', 'creator', 'editor', 'coordinator']
 
 export function BookingGroupsPage() {
   const { user } = useAuth();
+  const [loading, setLoading] = useState(true);
   const [groups, setGroups] = useState<Group[]>([]);
   const [id, setId] = useState<number>();
   const [group, setGroup] = useState<Detail>();
@@ -25,19 +27,36 @@ export function BookingGroupsPage() {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const refresh = () => setRevision(value => value + 1);
-  const showError = (err: any) => setError(err.response?.data?.error ?? 'The request could not be completed.');
+  const showError = (err: unknown) => setError(apiError(err) ?? 'The request could not be completed.');
 
   useEffect(() => {
     let current = true;
-    api.get<Group[]>('/booking-groups').then(({ data }) => { if (current) setGroups(data); }).catch(err => { if (current) showError(err); });
-    return () => { current = false; };
-  }, [revision]);
-
-  useEffect(() => {
-    let current = true;
-    if (id !== undefined) {
-      api.get<Detail>('/booking-groups/' + id).then(({ data }) => { if (current) setGroup(data); }).catch(err => { if (current) showError(err); });
-    }
+    setLoading(true);
+    setError('');
+    const load = async () => {
+      try {
+        const { data } = await api.get<Group[]>('/booking-groups');
+        if (!current) return;
+        setGroups(data);
+        if (id === undefined) return;
+        if (!data.some(item => item.Group_ID === id)) {
+          setGroup(undefined);
+          setError('This group was deleted or you no longer have access.');
+          return;
+        }
+        const detail = await api.get<Detail>('/booking-groups/' + id);
+        if (current) setGroup(detail.data);
+      } catch (err) {
+        if (current) {
+          setGroup(undefined);
+          setGroups([]);
+          showError(err);
+        }
+      } finally {
+        if (current) setLoading(false);
+      }
+    };
+    void load();
     return () => { current = false; };
   }, [id, revision]);
 
@@ -72,11 +91,14 @@ export function BookingGroupsPage() {
       <label className="grid gap-1 text-sm">New group name<input className={input} required maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
       <button className={button} disabled={busy}>Create group</button>
     </form>
+    {loading && <p role="status">Loading booking groups...</p>}
+    {!loading && !error && !groups.length && <p>No groups yet. Create one or share your guest ID with an owner.</p>}
+    {!loading && error && <button className={button} onClick={refresh}>Retry</button>}
     <nav aria-label="Your groups" className="flex flex-wrap gap-2">
       {groups.map(item => <button className={button} key={item.Group_ID} disabled={busy || id === item.Group_ID}
         onClick={() => { setGroup(undefined); setId(item.Group_ID); setError(''); }}>{item.Name}</button>)}
     </nav>
-    {group && <section className="space-y-5 rounded border border-acc-200 p-4 dark:border-acc-800">
+    {!loading && group && <section className="space-y-5 rounded border border-acc-200 p-4 dark:border-acc-800">
       <header className="flex flex-wrap items-center gap-2">
         <h2 className="mr-auto text-lg font-semibold">{group.Name} · {owner ? 'Owner' : group.Permission}</h2>
         {canCreate && <button className={button} onClick={() => setBooking(true)}>Book a room</button>}

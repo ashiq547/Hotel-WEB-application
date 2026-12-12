@@ -144,6 +144,13 @@ def permissions_for(user):
         return [p for p in granted if p.startswith(('profile:', 'session:'))]
     return granted
 
+def require_admin(user=Depends(current_user)):
+    # current_user reloads the account role from MySQL on each request.
+    if user['role'] != 'Admin':
+        fail(403, 'Administrator access required')
+    return user
+
+
 def permit(*permissions):
     def check(user=Depends(current_user)):
         granted = permissions_for(user)

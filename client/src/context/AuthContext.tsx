@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User } from '../types';
 import api, { clearSession, refreshSession, storeSession } from '../services/api';
@@ -54,10 +55,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const response = await api.post('/auth/login', { username, password });
       const { token: jwtToken, user: loggedUser } = response.data;
       setSession(jwtToken, loggedUser);
-    } catch (err: any) {
-      const msg = err.response?.data?.error || (err.code === 'ERR_NETWORK' || !err.response
-        ? 'Cannot connect to backend server (port 5000). Please make sure to run "npm run dev" from the project ROOT folder.'
-        : 'Login failed. Please check credentials.');
+    } catch (err: unknown) {
+      const msg = apiError(err) || 'Login failed. Please check credentials.';
       throw new Error(msg);
     }
   };
@@ -67,8 +66,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const response = await api.post('/auth/guest-login', { emailOrUsername, password });
       const { token: jwtToken, user: loggedUser } = response.data;
       setSession(jwtToken, loggedUser);
-    } catch (err: any) {
-      const msg = err.response?.data?.error || 'Guest login failed. Please check credentials.';
+    } catch (err: unknown) {
+      const msg = apiError(err) || 'Guest login failed. Please check credentials.';
       throw new Error(msg);
     }
   };

@@ -6,12 +6,13 @@ from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import Response
 from pydantic import BaseModel, Field, PositiveInt
 
-from api import ban_user, delete_reservation, unban_user
+from api import delete_reservation
+from accounts_api import ban_user, unban_user
 from audit import audit
 from db import get_db
-from security import fail, permit, revoke_all
+from security import fail, permit, require_admin, revoke_all
 
-router = APIRouter(prefix='/api/admin', tags=['Administration'])
+router = APIRouter(prefix='/api/admin', tags=['Administration'], dependencies=[Depends(require_admin)])
 Collection = Literal['users', 'records', 'groups', 'activity']
 sources = {
     'users': ("""SELECT ua.User_Type AS type, ua.User_Ref_ID AS id, ua.Role AS role,
@@ -37,7 +38,7 @@ sources = {
 def filtered(collection, request):
     source, search_columns, filters = sources[collection]
     clauses, params = [], []
-    search = request.query_params.get('q', '').strip()[:255]
+    search = request.query_params.get('search', request.query_params.get('q', '')).strip()[:255]
     if search:
         clauses.append('(' + ' OR '.join(f'LOCATE(?, CAST({column} AS CHAR)) > 0' for column in search_columns) + ')')
         params.extend([search] * len(search_columns))
@@ -163,5 +164,7 @@ def listing(collection: Collection, request: Request, page: int = Query(1, ge=1,
             user=Depends(permit('admin:overview')), db=Depends(get_db, scope='function')):
     sql, params = filtered(collection, request)
     total = db.one(f'SELECT COUNT(*) AS total FROM ({sql}) AS counted', params)['total']
-    rows = db.query(sql + ' ORDER BY id DESC LIMIT 25 OFFSET ?', [*params, (page - 1) * 25])
+    # Guest and employee IDs can overlap. Keep page boundaries deterministic.
+    order = 'id DESC, type' if collection == 'users' else 'id DESC'
+    rows = db.query(sql + f' ORDER BY {order} LIMIT 25 OFFSET ?', [*params, (page - 1) * 25])
     return {'rows': rows, 'total': total, 'page': page}

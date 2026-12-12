@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../services/api';
@@ -107,8 +108,8 @@ export const EmployeesPage: React.FC = () => {
       }
       setModalOpen(false);
       fetchData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to save employee record');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to save employee record');
     }
   };
 
@@ -117,8 +118,8 @@ export const EmployeesPage: React.FC = () => {
     try {
       await api.delete(`/employees/${id}`);
       fetchData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to delete employee');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to delete employee');
     }
   };
 
@@ -410,7 +411,7 @@ export const EmployeesPage: React.FC = () => {
                   <label className="block font-medium mb-1">Employment Status</label>
                   <select
                     value={formData.Employment_Status}
-                    onChange={(e) => setFormData({ ...formData, Employment_Status: e.target.value as any })}
+                    onChange={(e) => setFormData({ ...formData, Employment_Status: e.target.value as typeof formData.Employment_Status })}
                     className="w-full px-3 py-1.5 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded-xl font-mono"
                   >
                     <option value="Active">Active</option>

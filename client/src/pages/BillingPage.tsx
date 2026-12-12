@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { Bill, Reservation } from '../types';
@@ -48,8 +49,8 @@ export const BillingPage: React.FC = () => {
     try {
       await api.put(`/bills/${billId}`, { Payment_Status: newStatus });
       fetchData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to update payment status');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to update payment status');
     }
   };
 
@@ -68,8 +69,8 @@ export const BillingPage: React.FC = () => {
       fetchData();
       // Auto open detailed invoice
       handleViewInvoice(res.data.Bill_ID);
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to generate bill');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to generate bill');
     }
   };
 
@@ -77,7 +78,7 @@ export const BillingPage: React.FC = () => {
     try {
       const res = await api.get(`/bills/${billId}`);
       setViewBill(res.data);
-    } catch (err: any) {
+    } catch (err: unknown) {
       alert('Failed to load bill invoice details');
     }
   };
@@ -279,7 +280,7 @@ export const BillingPage: React.FC = () => {
                 <label className="block font-medium mb-1">Payment Method</label>
                 <select
                   value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value as any)}
+                  onChange={(e) => setPaymentMethod(e.target.value as typeof paymentMethod)}
                   className="w-full px-3 py-2 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded-xl font-mono"
                 >
                   <option value="Card">Credit/Debit Card</option>

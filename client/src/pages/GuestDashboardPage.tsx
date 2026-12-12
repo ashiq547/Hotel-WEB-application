@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSearchParams, Link, useNavigate } from 'react-router-dom';
@@ -121,8 +122,8 @@ export const GuestDashboardPage: React.FC = () => {
       setFeedbackMsg(`✓ Stay schedule updated for Reservation #${editingRes.Reservation_ID}`);
       setEditModalOpen(false);
       loadGuestData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to update stay dates');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to update stay dates');
     } finally {
       setIsUpdating(false);
     }
@@ -136,8 +137,8 @@ export const GuestDashboardPage: React.FC = () => {
       await api.put(`/reservations/${reservationId}`, { Reservation_Status: 'Cancelled' });
       setFeedbackMsg(`✓ Reservation #${reservationId} has been cancelled.`);
       loadGuestData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to cancel reservation');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to cancel reservation');
     } finally {
       setIsCancelling(null);
     }
@@ -172,8 +173,8 @@ export const GuestDashboardPage: React.FC = () => {
       setFeedbackMsg(`✓ Service request for ${selectedService?.Service_Name || 'Amenity'} submitted to front desk!`);
       setServiceModalOpen(false);
       loadGuestData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to submit service request');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to submit service request');
     } finally {
       setRequestingService(false);
     }

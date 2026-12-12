@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import api from '../services/api';
@@ -61,7 +62,7 @@ export const ProfilePage: React.FC = () => {
           name: user.name,
           username: user.username
         });
-      } catch (err: any) {
+      } catch (err: unknown) {
         // Fallback to the JWT session data if the API fails
         setProfile({
           id: user.id,
@@ -116,10 +117,10 @@ export const ProfilePage: React.FC = () => {
       setTimeout(() => {
         window.location.href = user.type === 'Guest' ? '/guest-login' : '/login';
       }, 1500);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setPwFeedback({
         type: 'error',
-        msg: err.response?.data?.error || 'Failed to change password. Please try again.'
+        msg: apiError(err) || 'Failed to change password. Please try again.'
       });
     } finally {
       setChanging(false);
@@ -140,10 +141,10 @@ export const ProfilePage: React.FC = () => {
       refreshName(newName);
       setNameFeedback({ type: 'success', msg: 'Name updated successfully.' });
       setEditingName(false);
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNameFeedback({
         type: 'error',
-        msg: err.response?.data?.error || 'Failed to update name. Please try again.'
+        msg: apiError(err) || 'Failed to update name. Please try again.'
       });
     } finally {
       setSavingName(false);
@@ -175,10 +176,10 @@ export const ProfilePage: React.FC = () => {
       await api.post('/auth/update-profile', { id: user?.id, role, image: dataUrl });
       setProfile((p: any) => ({ ...(p || {}), Profile_Image: dataUrl }));
       setNameFeedback({ type: 'success', msg: 'Profile image updated successfully.' });
-    } catch (err: any) {
+    } catch (err: unknown) {
       setNameFeedback({
         type: 'error',
-        msg: err.response?.data?.error || 'Failed to upload image. Please try again.'
+        msg: apiError(err) || 'Failed to upload image. Please try again.'
       });
     } finally {
       setUploadingImage(false);
@@ -212,8 +213,8 @@ export const ProfilePage: React.FC = () => {
       await api.delete(`/auth/sessions/${id}`);
       setSessionsFeedback({ type: 'success', msg: 'Session revoked.' });
       loadSessions();
-    } catch (err: any) {
-      setSessionsFeedback({ type: 'error', msg: err.response?.data?.error || 'Failed to revoke session.' });
+    } catch (err: unknown) {
+      setSessionsFeedback({ type: 'error', msg: apiError(err) || 'Failed to revoke session.' });
     }
   };
 
@@ -223,8 +224,8 @@ export const ProfilePage: React.FC = () => {
       await api.post('/auth/sessions/revoke-all');
       setSessionsFeedback({ type: 'success', msg: 'All sessions revoked. Please log in again.' });
       setTimeout(() => { window.location.href = '/guest-login'; }, 1200);
-    } catch (err: any) {
-      setSessionsFeedback({ type: 'error', msg: err.response?.data?.error || 'Failed to revoke sessions.' });
+    } catch (err: unknown) {
+      setSessionsFeedback({ type: 'error', msg: apiError(err) || 'Failed to revoke sessions.' });
     }
   };
 

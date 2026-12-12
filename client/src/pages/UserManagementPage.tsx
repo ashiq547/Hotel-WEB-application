@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -54,12 +55,15 @@ export function UserManagementPage() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const report = (err: any) => setError(err.response?.data?.error ?? 'The request could not be completed.');
+  const report = (err: unknown) => setError(apiError(err) ?? 'The request could not be completed.');
 
   useEffect(() => { api.get('/admin/overview').then(r => setStats(r.data)).catch(report); }, [version]);
   useEffect(() => {
     let active = true;
     setLoading(true);
+    setData({ rows: [], total: 0 });
+    setSecurity(undefined);
+    setSelected([]);
     const fetch = tab === 'security' ? api.get('/admin/security') : api.get('/admin/list/' + tab, { params: { ...query, page } });
     fetch.then(r => {
       if (!active) return;

@@ -3,21 +3,16 @@ from pydantic import BaseModel, Field, PositiveInt
 from typing import Literal
 
 from audit import audit
+from services.booking_groups import group_guard
 from db import get_db
 from security import fail, permit
 
 
 router = APIRouter(prefix='/api/booking-groups', tags=['Booking groups'])
 booking_user = permit('booking-group:use')
-member_actions = {
-    'viewer': {'read'},
-    'creator': {'read', 'create'},
-    'editor': {'read', 'create', 'update'},
-    'coordinator': {'read', 'create', 'update', 'assign'},
-}
 
 
-class GroupInput(BaseModel):
+class GroupInput(BaseModel, str_strip_whitespace=True):
     name: str = Field(min_length=1, max_length=100)
 
 
@@ -27,23 +22,6 @@ class MemberInput(BaseModel):
 
 class Assignment(BaseModel):
     guestId: PositiveInt | None = None
-
-
-def group_guard(db, user, group_id, action, lock=False):
-    row = db.one('''SELECT g.*, m.Permission FROM Booking_Group g
-        LEFT JOIN Booking_Member m ON m.Group_ID = g.Group_ID AND m.Guest_ID = ?
-        WHERE g.Group_ID = ?''' + (' FOR UPDATE' if lock else ''), [user['id'], group_id])
-    if not row or (row['Owner_ID'] != user['id'] and not row['Permission']):
-        fail(404, 'Booking group not found')
-    if row['Owner_ID'] != user['id'] and action not in member_actions[row['Permission']]:
-        fail(403, 'Your booking group permissions do not allow this action')
-    return row
-
-
-def group_name(body):
-    if not body.name.strip():
-        fail(400, 'Group name is required')
-    return body.name.strip()
 
 
 @router.get('')
@@ -56,7 +34,7 @@ def groups(user=Depends(booking_user), db=Depends(get_db, scope='function')):
 
 @router.post('', status_code=201)
 def create_group(body: GroupInput, user=Depends(booking_user), db=Depends(get_db, scope='function')):
-    return {'Group_ID': db.insert('Booking_Group', {'Name': group_name(body), 'Owner_ID': user['id']})}
+    return {'Group_ID': db.insert('Booking_Group', {'Name': body.name, 'Owner_ID': user['id']})}
 
 
 @router.get('/{id}')
@@ -72,7 +50,7 @@ def group(id: int, user=Depends(booking_user), db=Depends(get_db, scope='functio
 @router.put('/{id}')
 def rename_group(id: int, body: GroupInput, user=Depends(booking_user), db=Depends(get_db, scope='function')):
     group_guard(db, user, id, 'manage', lock=True)
-    db.update('Booking_Group', 'Group_ID', id, {'Name': group_name(body)})
+    db.update('Booking_Group', 'Group_ID', id, {'Name': body.name})
     return {'message': 'Group renamed'}
 
 

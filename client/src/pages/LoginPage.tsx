@@ -21,8 +21,8 @@ export const LoginPage: React.FC = () => {
     try {
       await login(username, password);
       navigate('/dashboard');
-    } catch (err: any) {
-      setError(err.message || 'Invalid staff credentials');
+    } catch (err: unknown) {
+      setError((err instanceof Error && err.message) || 'Invalid staff credentials');
     } finally {
       setIsSubmitting(false);
     }

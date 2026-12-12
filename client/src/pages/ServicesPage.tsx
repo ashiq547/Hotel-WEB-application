@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { Service, ServiceRecord, Guest } from '../types';
@@ -63,8 +64,8 @@ export const ServicesPage: React.FC = () => {
       await api.post('/services', serviceForm);
       setServiceModalOpen(false);
       fetchData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to create service');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to create service');
     }
   };
 
@@ -74,8 +75,8 @@ export const ServicesPage: React.FC = () => {
       await api.post('/services/assign', assignForm);
       setAssignModalOpen(false);
       fetchData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to assign service to guest');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to assign service to guest');
     }
   };
 
@@ -84,8 +85,8 @@ export const ServicesPage: React.FC = () => {
     try {
       await api.delete(`/services/${id}`);
       fetchData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to delete service');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to delete service');
     }
   };
 

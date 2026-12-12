@@ -67,8 +67,8 @@ export const SettingsPage: React.FC = () => {
             <span className="font-semibold">XAMPP MariaDB / MySQL 8</span>
           </div>
           <div className="flex justify-between">
-            <span className="text-acc-500">Host & Port:</span>
-            <span>localhost:3306</span>
+            <span className="text-acc-500">Connection:</span>
+            <span>Managed by the API</span>
           </div>
           <div className="flex justify-between">
             <span className="text-acc-500">Database Name:</span>

@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import api from '../services/api';
 import { Room, Hotel } from '../types';
@@ -98,8 +99,8 @@ export const RoomsPage: React.FC = () => {
       }
       setModalOpen(false);
       fetchData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to save room');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to save room');
     } finally {
       setSubmitting(false);
     }
@@ -110,8 +111,8 @@ export const RoomsPage: React.FC = () => {
     try {
       await api.delete(`/rooms/${id}`);
       fetchData();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to delete room');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to delete room');
     }
   };
 
@@ -334,7 +335,7 @@ export const RoomsPage: React.FC = () => {
                   <label className="block text-xs font-medium mb-1">Room Type *</label>
                   <select
                     value={formData.Room_Type}
-                    onChange={(e) => setFormData({ ...formData, Room_Type: e.target.value as any })}
+                    onChange={(e) => setFormData({ ...formData, Room_Type: e.target.value as typeof formData.Room_Type })}
                     className="w-full px-3 py-1.5 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded text-xs font-mono"
                   >
                     <option value="Single">Single</option>
@@ -407,7 +408,7 @@ export const RoomsPage: React.FC = () => {
                 <label className="block text-xs font-medium mb-1">Availability Status</label>
                 <select
                   value={formData.Availability_Status}
-                  onChange={(e) => setFormData({ ...formData, Availability_Status: e.target.value as any })}
+                  onChange={(e) => setFormData({ ...formData, Availability_Status: e.target.value as typeof formData.Availability_Status })}
                   className="w-full px-3 py-1.5 bg-acc-50 dark:bg-acc-800 border border-acc-300 dark:border-acc-700 rounded text-xs font-mono"
                 >
                   <option value="Available">Available</option>

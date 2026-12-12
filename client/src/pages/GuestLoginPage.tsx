@@ -27,8 +27,8 @@ export const GuestLoginPage: React.FC = () => {
     try {
       await guestLogin(emailOrUsername, password);
       navigate('/guest-dashboard');
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Customer login failed. Please check your Email ID / Username and Password.');
+    } catch (err: unknown) {
+      setErrorMsg((err instanceof Error && err.message) || 'Customer login failed. Please check your Email ID / Username and Password.');
       setIsSubmitting(false);
     }
   };

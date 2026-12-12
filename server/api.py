@@ -5,9 +5,10 @@ from pathlib import Path
 from fastapi import APIRouter, Body, Depends, Request
 from db import get_db
 from audit import audit
-from groups import group_guard
+from services.records import existing
+from services.booking_groups import group_guard
 from security import (current_user, permit, fail, own, user_type, hotel_guard, ensure_members,
-                      account, revoke_all, hash_password, validate_password, permissions_for, ROLES)
+                      account, revoke_all, hash_password, validate_password, permissions_for)
 
 router = APIRouter(prefix='/api')
 SQL = json.loads(Path(__file__).with_name('queries.json').read_text())
@@ -28,12 +29,6 @@ def service(row):
 
 def bill(row):
     return {**named(row), 'Final_Amount': float(row.get('Total_Amount') or 0) + float(row.get('Taxes') or 0) - float(row.get('Discounts') or 0)}
-
-def existing(db, table, ident):
-    row = db.one(f'SELECT * FROM {table} WHERE {table}_ID = ?', [ident])
-    if not row:
-        fail(404, f'{table} not found')
-    return row
 
 def fields(body, allowed):
     return {k: body[k] for k in allowed.split() if k in body}
@@ -542,64 +537,3 @@ def occupancy(user=Depends(permit('report:read:basic')), db=Depends(get_db, scop
 @router.get('/users/me/permissions')
 def my_permissions(user=Depends(current_user)):
     return {'user': {'id': user['id'], 'type': user_type(user)}, 'role': user['role'], 'banned': False, 'permissions': permissions_for(user)}
-
-@router.get('/users')
-def users(user=Depends(permit('user:read:all')), db=Depends(get_db, scope="function")):
-    return {'users': db.query('''SELECT ua.User_Account_ID, ua.User_Type, ua.User_Ref_ID, ua.Role, ua.Banned,
-      ua.Banned_At, ua.Ban_Reason, COALESCE(g.Full_Name, e.Full_Name) AS Name,
-      COALESCE(g.Email, e.Email) AS Email FROM User_Account ua
-      LEFT JOIN Guest g ON ua.User_Type = 'Guest' AND ua.User_Ref_ID = g.Guest_ID
-      LEFT JOIN Employee e ON ua.User_Type = 'Employee' AND ua.User_Ref_ID = e.Employee_ID
-      ORDER BY ua.User_Account_ID DESC''')}
-
-def target(type, id, db):
-    if type not in ('guest', 'employee'):
-        fail(400, 'Invalid user type')
-    typ = 'Guest' if type == 'guest' else 'Employee'
-    row = existing(db, typ, id)
-    account(db, typ, id, 'Admin' if typ == 'Employee' and row.get('Role') == 'Admin' else 'User')
-    return typ, db.one('SELECT * FROM User_Account WHERE User_Type = ? AND User_Ref_ID = ? FOR UPDATE', [typ, id])
-
-@router.put('/users/{type}/{id}/role')
-def set_role(type: str, id: int, request: Request, body: dict = Body(...), user=Depends(permit('user:set:role')), db=Depends(get_db, scope="function")):
-    role = body.get('role')
-    if not isinstance(role, str) or role not in ROLES:
-        fail(400, 'Valid roles are User and Admin')
-    typ, a = target(type, id, db)
-    if a['Banned'] and role == 'Admin':
-        fail(400, 'Unban this account before assigning the admin role')
-    if typ == user_type(user) and int(user['id']) == id:
-        fail(403, 'You cannot change your own role')
-    db.query('UPDATE User_Account SET Role = ? WHERE User_Type = ? AND User_Ref_ID = ?', [role, typ, id])
-    revoke_all(db, typ, id)
-    if typ == 'Employee':
-        db.update('Employee', 'Employee_ID', id, {'Role': role})
-    audit(db, request, 'role_change', user, f'{typ}:{id} -> {role}')
-    return {'message': f'Role updated to {role}'}
-
-@router.post('/users/{type}/{id}/ban')
-def ban_user(type: str, id: int, request: Request, body: dict = Body(default={}), user=Depends(permit('user:ban')), db=Depends(get_db, scope="function")):
-    reason = body.get('reason')
-    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 200:
-        fail(400, 'A reason of 1-200 characters is required')
-    typ, a = target(type, id, db)
-    if a['Role'] == 'Admin':
-        fail(403, 'An admin cannot ban another admin')
-    if a['Banned']:
-        fail(409, 'User is already banned')
-    db.query('UPDATE User_Account SET Banned = 1, Banned_At = NOW(), Ban_Reason = ?, Banned_By = ? WHERE User_Type = ? AND User_Ref_ID = ?', [body.get('reason'), user['id'], typ, id])
-    revoke_all(db, typ, id)
-    audit(db, request, 'ban', user, f'{typ}:{id} {reason}')
-    return {'message': 'User banned'}
-
-@router.post('/users/{type}/{id}/unban')
-def unban_user(type: str, id: int, request: Request, user=Depends(permit('user:unban')), db=Depends(get_db, scope="function"), body: dict = Body(default={})):
-    typ, a = target(type, id, db)
-    if not a['Banned']:
-        fail(409, 'User is not banned')
-    db.query('UPDATE User_Account SET Banned = 0, Banned_At = NULL, Ban_Reason = NULL, Banned_By = NULL WHERE User_Type = ? AND User_Ref_ID = ?', [typ, id])
-    reason = body.get('reason', 'Account restored')
-    if not isinstance(reason, str) or not 1 <= len(reason.strip()) <= 200:
-        fail(400, 'A reason of 1-200 characters is required')
-    audit(db, request, 'unban', user, f'{typ}:{id} {reason}')
-    return {'message': 'User unbanned'}

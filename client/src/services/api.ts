@@ -1,8 +1,16 @@
+/// <reference types="vite/client" />
 import axios, { AxiosError } from 'axios';
 import type { User } from '../types';
 
+export function apiError(error: unknown): string | undefined {
+  if (!axios.isAxiosError<{ error?: string }>(error)) return undefined;
+  if (!error.response) return 'Cannot reach the server. Check your connection and try again.';
+  return error.response.data?.error ||
+    (error.response.status === 403 ? 'You do not have permission to do that.' : undefined);
+}
+
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: import.meta.env.VITE_API_URL || '/api',
   withCredentials: true, // send the httpOnly refresh cookie
   headers: {
     'Content-Type': 'application/json'
@@ -59,7 +67,8 @@ function redirectAfterLogout() {
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
-    const config: any = error.config || {};
+    const config = error.config as (typeof error.config & { _retry?: boolean }) | undefined;
+    if (!config) return Promise.reject(error);
     const url = config.url || '';
 
     // Refresh endpoint failures mean the session is dead — just clean up.

@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import api from '../services/api';
@@ -114,8 +115,8 @@ export const HotelsPage: React.FC = () => {
       }
       setModalOpen(false);
       fetchHotels();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to save hotel');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to save hotel');
     } finally {
       setSavingHotel(false);
     }
@@ -129,8 +130,8 @@ export const HotelsPage: React.FC = () => {
     try {
       await api.delete(`/hotels/${hotel.Hotel_ID}`);
       fetchHotels();
-    } catch (err: any) {
-      alert(err.response?.data?.error || 'Failed to delete hotel');
+    } catch (err: unknown) {
+      alert(apiError(err) || 'Failed to delete hotel');
     } finally {
       setDeletingHotelId(null);
     }

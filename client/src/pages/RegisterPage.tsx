@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import api from '../services/api';
@@ -133,8 +134,8 @@ export const RegisterPage: React.FC = () => {
         }
       }, 1000);
 
-    } catch (err: any) {
-      setErrorMsg(err.response?.data?.error || 'Registration failed. Please check inputs.');
+    } catch (err: unknown) {
+      setErrorMsg(apiError(err) || 'Registration failed. Please check inputs.');
       setIsSubmitting(false);
     }
   };

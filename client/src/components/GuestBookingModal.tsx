@@ -1,3 +1,4 @@
+import { apiError } from '../services/api';
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import api from '../services/api';
@@ -160,8 +161,8 @@ export const GuestBookingModal: React.FC<GuestBookingModalProps> = ({
         if (onBookingSuccess) onBookingSuccess();
       }, 1500);
 
-    } catch (err: any) {
-      setErrorMsg(err.response?.data?.error || 'Booking failed. Please try again.');
+    } catch (err: unknown) {
+      setErrorMsg(apiError(err) || 'Booking failed. Please try again.');
     } finally {
       setSubmitting(false);
     }

@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from datetime import datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
@@ -263,3 +264,114 @@ def test_guest_cannot_export_or_moderate(client):
     as_user('Guest', 7)
     assert client.get('/api/admin/export/users').status_code == 403
     assert client.post('/api/admin/moderate/records', json={'ids': [1]}).status_code == 403
+
+
+@pytest.mark.parametrize('identity', ['Guest', 'Receptionist'])
+def test_admin_routes_reject_ordinary_accounts(client, db, identity):
+    as_user(identity)
+    for path, methods in app.openapi()['paths'].items():
+        if not path.startswith(('/api/admin/', '/api/users')) or path.endswith('/me/permissions'):
+            continue
+        url = path.format(kind='Guest', id=2, type='guest', action='ban', collection='users')
+        for method in methods:
+            response = client.request(method, url, json={})
+            assert response.status_code == 403, (method, url, response.text)
+    assert not db.mock_calls
+
+
+class GroupDatabase(Database):
+    """Exercise real on-disk writes without requiring a running MySQL server."""
+
+    def query(self, sql, params=()):
+        sql = sql.replace(' FOR UPDATE', '').replace(
+            'ON DUPLICATE KEY UPDATE Permission = VALUES(Permission)',
+            'ON CONFLICT(Group_ID, Guest_ID) DO UPDATE SET Permission = excluded.Permission')
+        cursor = self.connection.execute(sql, tuple(params))
+        if cursor.description:
+            return [dict(row) for row in cursor]
+        return {'insertId': cursor.lastrowid, 'affectedRows': cursor.rowcount}
+
+
+def test_group_lifecycle_across_connections(client, tmp_path):
+    path = tmp_path / 'groups.db'
+    connection = sqlite3.connect(path)
+    connection.executescript('''
+        CREATE TABLE Guest(Guest_ID INTEGER PRIMARY KEY, Full_Name TEXT);
+        INSERT INTO Guest VALUES (2, 'Member');
+        CREATE TABLE Booking_Group(Group_ID INTEGER PRIMARY KEY, Name TEXT, Owner_ID INTEGER);
+        CREATE TABLE Booking_Member(Group_ID INTEGER, Guest_ID INTEGER, Permission TEXT,
+            PRIMARY KEY(Group_ID, Guest_ID));
+        CREATE TABLE Shared_Reservation(Group_ID INTEGER, Reservation_ID INTEGER, Assignee_ID INTEGER);
+        CREATE TABLE Reservation(Reservation_ID INTEGER, Room_ID INTEGER, Guest_ID INTEGER,
+            Check_In_Date TEXT, Check_Out_Date TEXT, Reservation_Status TEXT);
+        CREATE TABLE Audit_Event(Event TEXT, Actor_Type TEXT, Actor_ID INTEGER, Subject TEXT,
+            IP_Address TEXT, Browser TEXT);
+    ''')
+    connection.close()
+
+    def database():
+        db = GroupDatabase()
+        db.connection = sqlite3.connect(path, check_same_thread=False)
+        db.connection.row_factory = sqlite3.Row
+        try:
+            with db.connection:
+                yield db
+        finally:
+            db.connection.close()
+
+    app.dependency_overrides[get_db] = database
+    as_user('Guest', 1)
+    base = '/api/booking-groups'
+    assert client.post(base, json={'name': '   '}).status_code == 422
+    created = client.post(base, json={'name': 'Trip'})
+    assert created.status_code == 201
+    url = f"{base}/{created.json()['Group_ID']}"
+    member = url + '/members/2'
+    assert client.put(url, json={'name': 'Weekend'}).status_code == 200
+    assert client.put(member, json={'permission': 'viewer'}).status_code == 200
+
+    as_user('Guest', 3)
+    assert client.get(base).json() == []
+    assert client.get(url).status_code == 404
+    assert client.delete(url).status_code == 404
+
+    for permission in ('viewer', 'creator', 'editor', 'coordinator'):
+        as_user('Guest', 1)
+        assert client.put(member, json={'permission': permission}).status_code == 200
+        as_user('Guest', 2)
+        group = client.get(url).json()
+        assert (group['Name'], group['Permission']) == ('Weekend', permission)
+        assert client.put(url, json={'name': 'Changed'}).status_code == 403
+        assert client.put(member, json={'permission': 'editor'}).status_code == 403
+        assert client.delete(member).status_code == 403
+        assert client.delete(url).status_code == 403
+
+    as_user('Guest', 1)
+    assert client.delete(member).status_code == 200
+    as_user('Guest', 2)
+    assert client.get(url).status_code == 404
+    as_user('Guest', 1)
+    assert client.delete(url).status_code == 200
+    assert client.get(base).json() == []
+
+
+def test_admin_filtered_second_page(client, db):
+    as_user()
+    db.one.return_value = {'total': 26}
+    db.query.return_value = [{'id': 4, 'type': 'Guest'}]
+    response = client.get('/api/admin/list/users?search=Sam&role=User&status=active&page=2')
+    assert response.json() == {'rows': db.query.return_value, 'total': 26, 'page': 2}
+    sql, params = db.query.call_args.args
+    assert 'ORDER BY id DESC, type' in sql
+    assert params == ['Sam'] * 4 + ['User', 0, 25]
+
+
+def test_admin_changes_other_account_role(client, db):
+    as_user()
+    db.one.return_value = {'Employee_ID': 2, 'Role': 'User', 'Banned': 0}
+    db.query.return_value = {'affectedRows': 1}
+    url = '/api/users/employee/2/role'
+    assert client.put(url, json={'role': 'Unknown'}).status_code == 422
+    assert client.put(url, json={'role': 'Admin'}).status_code == 200
+    db.update.assert_called_once_with('Employee', 'Employee_ID', 2, {'Role': 'Admin'})
+    assert any('UPDATE User_Account SET Role' in call.args[0] for call in db.query.call_args_list)
