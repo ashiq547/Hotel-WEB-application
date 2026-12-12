@@ -1,4 +1,5 @@
 """FastAPI entry point: python -m uvicorn app:app --port 5001."""
+import json
 import logging
 import os
 from datetime import datetime, timezone
@@ -6,7 +7,7 @@ import pymysql
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse, Response
 from auth_api import router as auth_router
 from api import router as operations_router
 from accounts_api import router as accounts_router
@@ -48,7 +49,12 @@ async def prevent_api_caching(request: Request, call_next):
 
 @app.get('/', include_in_schema=False)
 def home():
-    return RedirectResponse('https://hotel-web-application-one.vercel.app/')
+    return RedirectResponse('/api/openapi.json')
+
+
+@app.get('/api/openapi.json', include_in_schema=False)
+def formatted_openapi():
+    return Response(json.dumps(app.openapi(), indent=2, ensure_ascii=False), media_type='application/json')
 
 
 @app.get('/api/health')

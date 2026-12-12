@@ -31,10 +31,15 @@ def as_user(role='Admin', ident=1, typ=None):
     app.dependency_overrides[current_user] = lambda: user
     return user
 
-def test_api_home_redirects_to_website(client):
+def test_api_home_redirects_to_formatted_schema(client):
     response = client.get('/', follow_redirects=False)
     assert response.status_code == 307
-    assert response.headers['location'] == 'https://hotel-web-application-one.vercel.app/'
+    assert response.headers['location'] == '/api/openapi.json'
+    schema = client.get(response.headers['location'])
+    assert schema.status_code == 200
+    assert schema.headers['content-type'] == 'application/json'
+    assert schema.text.startswith('{\n  "openapi"')
+    assert schema.json() == client.get('/openapi.json').json()
 
 
 def test_health_and_docs(client):
