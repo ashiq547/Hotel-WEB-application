@@ -31,6 +31,12 @@ def as_user(role='Admin', ident=1, typ=None):
     app.dependency_overrides[current_user] = lambda: user
     return user
 
+def test_api_home_redirects_to_website(client):
+    response = client.get('/', follow_redirects=False)
+    assert response.status_code == 307
+    assert response.headers['location'] == 'https://hotel-web-application-one.vercel.app/'
+
+
 def test_health_and_docs(client):
     assert client.get('/api/health').json()['status'] == 'OK'
     assert client.get('/docs').status_code == 200

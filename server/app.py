@@ -6,7 +6,7 @@ import pymysql
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 from auth_api import router as auth_router
 from api import router as operations_router
 from accounts_api import router as accounts_router
@@ -45,6 +45,11 @@ async def prevent_api_caching(request: Request, call_next):
     if request.url.path.startswith('/api/'):
         response.headers['Cache-Control'] = 'no-store'
     return response
+
+@app.get('/', include_in_schema=False)
+def home():
+    return RedirectResponse('https://hotel-web-application-one.vercel.app/')
+
 
 @app.get('/api/health')
 def health():
